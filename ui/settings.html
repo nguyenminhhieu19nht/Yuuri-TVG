@@ -1,0 +1,107 @@
+<!-- Settings fragment adapted for YuuriTranslateVG from PecoFence Settings. -->
+<section id="settings" class="rise" hidden>
+  <div class="seg wrap" id="categories">
+    <button data-go="display">外观</button>
+    <button data-go="services">服务</button>
+    <button data-go="recognition">识别</button>
+    <button data-go="words">术语</button>
+    <button data-go="areas">区域</button>
+    <button data-go="system">系统</button>
+  </div>
+  <div class="stack rise" id="display">
+    <h2><svg class="icon glyph"><use href="#i-sun-moon"/></svg>界面</h2>
+    <div class="panel">
+      <label class="row"><span class="grow">界面语言</span><select data-config="language" data-language-name><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="zh-CN">简体中文</option></select></label>
+      <label class="row"><span class="grow">主题</span><select data-config="theme"><option value="dark">深色</option><option value="light">浅色</option></select></label>
+      <label class="row"><span class="grow">材质</span><select data-config="material"><option value="fluent">Fluent</option><option value="glass">玻璃</option></select></label>
+    </div>
+    <h2><svg class="icon glyph"><use href="#i-title"/></svg>译文样式</h2>
+    <div class="panel">
+      <label class="row"><span class="grow">字体</span><input list="fonts" required data-config="font"></label>
+      <datalist id="fonts"><option>Segoe UI</option><option>Arial</option><option>Tahoma</option><option>Calibri</option><option>Verdana</option><option>Microsoft YaHei UI</option><option>Yu Gothic UI</option><option>Malgun Gothic</option></datalist>
+      <label class="row"><span class="grow">字号 (px)</span><input data-config="font_size" type="number" min="8" max="150" required></label>
+      <div class="row"><label for="styleOpacity">不透明度</label><input type="range" min="0" max="100" data-config="opacity" id="styleOpacity"><output for="styleOpacity"></output></div>
+    </div>
+  </div>
+  <div class="stack rise" id="services" hidden>
+    <div class="panel stack pad">
+      <div class="line"><h2 class="grow"><svg class="icon glyph"><use href="#t-language"/></svg>翻译服务</h2><button class="button" data-cmd="test">测试连接</button></div>
+      <div class="pair">
+        <label class="field">翻译服务<select data-config="provider"></select></label>
+        <label class="field">模型<input list="models" data-config="model" placeholder="服务默认模型" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="serviceHint" class="hint"></p>
+    </div>
+    <div class="panel stack pad">
+      <div class="line responsive"><h2 class="grow"><svg class="icon glyph"><use href="#i-key"/></svg>API 密钥</h2><select class="grow" id="keyProvider" aria-label="密钥所属服务"></select></div>
+      <p class="hint" id="keyCount"></p>
+      <div id="keyFields" class="stack"></div>
+      <div class="line wrap">
+        <button class="link" id="moreKeys">添加密钥</button><span class="grow"></span>
+        <button class="button danger" id="deleteKeys">全部删除</button><button class="button primary" id="saveKeys">替换密钥</button>
+      </div>
+    </div>
+    <div class="panel stack pad">
+      <h2><svg class="icon glyph"><use href="#i-sort"/></svg>备用服务</h2>
+      <p class="hint">主服务失败时，按顺序将文本发送给下列服务。</p>
+      <div class="line"><select id="fallback" class="grow" aria-label="备用服务"></select><button class="button" id="addFallback">添加</button></div>
+      <div id="fallbacks" class="stack"></div>
+    </div>
+  </div>
+  <div class="stack rise" id="recognition" hidden>
+    <h2><svg class="icon glyph"><use href="#i-camera"/></svg>屏幕文字识别</h2>
+    <div class="panel">
+      <label class="row responsive"><span class="grow">识别引擎<small>Windows 在本地识别。Gemini 需要密钥并接收截图。</small></span><select data-config="engine"><option value="windows">Windows OCR</option><option value="vision">Gemini Vision</option><option value="luna">LunaTranslator</option><option value="stream">剪贴板与音频</option></select></label>
+      <label class="row"><span class="grow">对话字幕时长（秒）</span><input type="number" required min="1" max="30" data-config="subtitle_seconds"></label>
+      <div class="row"><span class="grow" id="verticalLabel">竖排文字</span><button role="switch" class="switch" aria-labelledby="verticalLabel" data-config="vertical"></button></div>
+      <label class="row"><span class="grow">扫描间隔 (ms)</span><input type="number" required min="80" max="10000" data-config="interval_ms"></label>
+      <label class="row"><span class="grow">画面稳定等待时间 (ms)</span><input type="number" required min="0" max="5000" data-config="debounce_ms"></label>
+      <div class="row"><label for="threshold">变化阈值</label><input id="threshold" type="range" min="0" max="64" data-config="sensitivity"><output for="threshold"></output></div>
+    </div>
+    <h2><svg class="icon glyph"><use href="#i-lock"/></svg>其他输入</h2>
+    <div class="panel">
+      <div class="row"><div class="grow"><span id="clipboardLabel">翻译剪贴板</span><small id="clipboardHint">复制的文字可能含有密码或私人信息，会发送给翻译服务和备用服务。</small></div><button role="switch" class="switch" data-config="clipboard" aria-labelledby="clipboardLabel" aria-describedby="clipboardHint"></button></div>
+      <div class="row"><div class="grow"><span id="audioLabel">音频翻译</span><small id="audioHint">音频会发送给 Groq 转写，文字会发送给翻译服务。请先征得参与者同意。</small></div><button role="switch" class="switch" data-config="audio" aria-labelledby="audioLabel" aria-describedby="audioHint"></button></div>
+    </div>
+    <button class="link" data-go="services">服务与密钥</button>
+  </div>
+  <div class="stack rise" id="words" hidden>
+    <div class="panel stack pad">
+      <h2><svg class="icon glyph"><use href="#i-smart"/></svg>翻译上下文</h2>
+      <p class="hint">为支持的模型提供背景、人物关系或语气说明。不要填写敏感信息。</p>
+      <textarea rows="4" data-config="context" aria-label="翻译上下文"></textarea>
+    </div>
+    <div class="panel stack pad">
+      <h2><svg class="icon glyph"><use href="#i-pages"/></svg>术语表</h2>
+      <div class="line"><input id="term" placeholder="原文" aria-label="原文" required><input id="meaning" placeholder="译文" aria-label="译文" required><button id="addTerm" class="button primary" style="flex:none">添加或更新</button></div>
+      <div id="terms" class="stack"></div>
+    </div>
+  </div>
+  <div class="stack rise" id="areas" hidden>
+    <div class="panel stack pad">
+      <div class="line"><h2 class="grow"><svg class="icon glyph"><use href="#t-region"/></svg>当前区域</h2><button class="button" id="addArea">添加区域</button></div>
+      <div id="regions" class="stack"></div>
+      <div class="line"><input class="grow" id="presetName" placeholder="预设名称" aria-label="预设名称" required><button class="button primary" id="savePreset">保存预设</button></div>
+    </div>
+    <div class="panel stack pad">
+      <h2><svg class="icon glyph"><use href="#i-widgets"/></svg>区域预设</h2>
+      <div class="stack" id="presets"></div>
+    </div>
+  </div>
+  <div class="stack rise" id="system" hidden>
+    <div class="panel">
+      <div class="row"><span class="grow" id="autostartLabel">登录时启动</span><button role="switch" class="switch" aria-labelledby="autostartLabel" data-config="autostart"></button></div>
+      <div class="row"><div class="grow"><span id="cacheLabel">保留翻译缓存</span><small>在磁盘上保存翻译数据，关闭应用后仍可使用。</small></div><button role="switch" class="switch" aria-labelledby="cacheLabel" data-config="persistent_cache"></button></div>
+      <div class="row"><span class="grow">桌面快捷方式</span><button class="button" data-cmd="shortcut">创建快捷方式</button></div>
+    </div>
+    <h2><svg class="icon glyph"><use href="#i-key"/></svg>全局快捷键</h2>
+    <div class="panel">
+      <label class="row"><span class="grow">控制台</span><input data-hotkey="hub" spellcheck="false"></label>
+      <label class="row"><span class="grow">开始或停止翻译</span><input data-hotkey="toggle" spellcheck="false"></label>
+      <label class="row"><span class="grow">选择区域</span><input data-hotkey="select" spellcheck="false"></label>
+      <label class="row"><span class="grow">显示或隐藏译文</span><input data-hotkey="overlay" spellcheck="false"></label>
+      <label class="row"><span class="grow">历史记录</span><input data-hotkey="history" spellcheck="false"></label>
+    </div>
+    <p class="hint">输入组合键名称，例如 Ctrl+Alt+T。离开输入框时自动保存。</p>
+  </div>
+</section>

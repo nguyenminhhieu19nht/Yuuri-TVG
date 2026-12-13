@@ -1,0 +1,48 @@
+:root:not(.light) { --sheet:#10151e; --card:#1b222eee; --card-solid:#202a39; --accent:#87d5ff; --accent-hover:#a8e1ff; --text2:#b7c4d7 }
+:root.light { --sheet:#edf2fa; --accent:#005ba5 }
+.rail { display:none }
+.heading { margin:4px 0; min-height:34px }
+#sources { flex-wrap:wrap }
+#sources button { min-height:30px; padding-inline:6px }
+#lunaActions input { width:90px }
+#layer { overflow:hidden }
+.sample { min-height:78px; background:radial-gradient(ellipse at 65% 120%, #dc96ab, transparent 64%), linear-gradient(120deg,#223871,#657ec0); display:grid; place-items:center; padding:12px; isolation:isolate; position:relative }
+.sample:before,.sample:after { position:absolute; content:''; inset:0; z-index:-1; background:#394a88; clip-path:polygon(0 12%, 26% 90%, 40% 65%, 70% 85%, 95% 20%,100% 27%,100% 100%,0% 100%) }
+.sample:after { background:#233463; clip-path:polygon(0 56%,5% 40%,15% 74%,64% 100%,92% 63%,100% 30%,100% 100%,0 100%) }
+#sampleLine { background:#080d1ecd; color:white; font-weight:500; line-height:1.35; padding:4px 14px; text-align:center; text-wrap:balance; border-radius:6px; text-shadow:0 1px 2px #111 }
+#timing { color:var(--accent); white-space:nowrap; font-variant-numeric:tabular-nums }
+#latest p,#studio textarea { user-select:text; white-space:pre-wrap; font-size:15px; line-height:1.5 }
+#latest #translated { color:var(--accent) }
+#entries .line { margin-top:5px; gap:1px }
+#entries button { font-size:12px; padding:2px 10px 2px 0 }
+footer { border-top:1px solid var(--line); min-height:44px }
+@media(min-width:860px){
+  body { grid-template-columns:198px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto }
+  main,footer { padding-inline:26px; max-width:1100px }
+  main { padding-top:18px }
+  #history,#settings,#studio { max-width:860px; margin:auto }
+  header { grid-row:1/3; flex-direction:column; align-items:stretch; justify-content:flex-start; background:#00000012; border-right:1px solid var(--line); height:100%;padding:21px 12px; overflow:auto; gap:22px }
+  .brand { padding-left:9px; font-size:19px }
+  nav,.rail { display:grid; gap:5px; grid-template-columns:minmax(0,1fr) }
+  .rail { border-top:1px solid var(--line); padding-top:16px }
+  .bottom { margin-top:auto }
+  .rail button,nav button { justify-content:flex-start; gap:12px; font-size:13px; padding:11px; color:var(--text2); text-align:left }
+  nav button[aria-current=true] { background:color-mix(in srgb,var(--accent) 11%,transparent); color:var(--accent) }
+  nav button[aria-current=true]::after { bottom:calc(50% - 9px); left:0; width:3px; height:18px }
+  .vista { min-height:136px; padding-inline:24px }
+  .vista h1 { font-size:26px; line-height:34px }
+  .actions { padding:14px }
+}
+@media(min-width:1040px){
+  #hub { grid-template-columns:minmax(0,1.09fr) minmax(0,1fr); gap:16px }
+  #hub > :not(#layer,#route) { grid-column:1/-1 }
+  #layer { display:flex; flex-direction:column }
+  .sample { flex:1 }
+  #layoutModes { gap:2px }
+  #layoutModes button { padding-inline:8px }
+  #layoutModes .icon {display:none}
+  #layer .responsive { flex-wrap:wrap; gap:8px }
+  #layer h2 {min-width:86px}
+  #sources button {font-size:13px}
+}
+@media(max-width:700px){ .brand span, .brand svg, nav .icon {display:none} nav {flex:1; justify-content:space-evenly; gap:2px} nav button {padding-inline:5px} }

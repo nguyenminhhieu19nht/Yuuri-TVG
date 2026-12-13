@@ -1,0 +1,635 @@
+<!doctype html>
+<!-- Adapted for YuuriTranslateVG from the PecoFence Hub. See LICENSE and NOTICE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>YuuriTVG</title>
+<style>
+__DESIGN_TOKENS__
+html, body { height:100%; overflow:hidden }
+body { background:var(--sheet); font-size:13px; display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+body.hub-canvas { --card:#142039ab; --text2:#e2ebff; --text3:#bdcbea; --accent:#92ddff }
+.light body.hub-canvas { --card:#ffffff8c; --text2:#38445d; --text3:#4e5b74; --accent:#004d9b }
+[hidden] { display:none!important }
+* { min-width:0; scrollbar-width:thin; scrollbar-color:var(--stroke) transparent; overflow-wrap:anywhere }
+button,input,select,textarea { font:inherit; color:inherit; accent-color:var(--accent) }
+button,select,summary,input[type=range] { cursor:pointer }
+button:disabled { opacity:.5; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+button { background:none; border:none; padding:6px 10px; border-radius:var(--radius-control); transition:background var(--fast) linear }
+button:not(.switch):not(.primary):enabled:hover { background:var(--control-hover); color:var(--text) }
+button,.button,.line,.row,header,footer,nav,h2,.seg { display:flex; align-items:center; gap:9px }
+button,.button { justify-content:center; line-height:18px }
+.button { padding:7px 11px }
+.link { color:var(--accent) }
+.danger { color:var(--error) }
+.icon { width:18px; height:18px; flex:none }
+.glyph { color:var(--accent) }
+.grow { flex:1 }
+.wrap { flex-wrap:wrap }
+header,footer,main { width:100%; max-width:920px; margin:auto; padding:0 20px }
+header { min-height:62px; gap:12px; justify-content:space-between }
+.brand { font:650 17px/22px var(--font-display); gap:9px; letter-spacing:-.35px }
+.brand b { font-weight:500; color:var(--accent) }
+nav button { color:var(--text2); position:relative; font-weight:500; padding:8px 11px }
+nav button[aria-current=true] { background:var(--control); color:var(--text) }
+nav button[aria-current=true]::after { content:''; position:absolute; bottom:0; width:18px; height:3px; border-radius:2px; background:var(--accent) }
+main { overflow:auto; height:100%; padding-top:2px; padding-bottom:14px }
+section, .stack { display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+footer { min-height:40px; font-size:12px; color:var(--text2); gap:2px }
+footer button { padding:5px 9px }
+footer .icon,.hint .icon { height:15px; width:15px }
+#status { max-height:4em; overflow:auto; padding:0 6px; user-select:text }
+.panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius-card); box-shadow:0 1px 3px #0000000a }
+.hub-canvas .panel { border-color:var(--glass-stroke); box-shadow:var(--glass-shadow); backdrop-filter:var(--glass-blur) }
+.row { padding:11px 16px; gap:12px }
+.row~.row { border-top:1px solid var(--line) }
+h1,h2,h3,p { margin:0 }
+h1 { font:600 22px/28px var(--font-display); letter-spacing:-.3px }
+h2,h3 { font-size:14px; font-weight:600 }
+h2 { min-height:24px }
+.hint,small { color:var(--text2); font-size:12px; line-height:17px }
+small { display:block; margin-top:3px }
+.hint { gap:7px }
+.stack.pad { padding:14px 16px }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+.pair.languages { grid-template-columns:1fr auto 1fr; align-items:end; gap:8px }
+label.field { display:grid; gap:5px; font-size:12px; color:var(--text2) }
+input:not([type=range]),select,textarea { color:var(--text); background:var(--control); border:1px solid var(--stroke); border-radius:var(--radius-control); padding:6px 9px; font-size:13px; line-height:20px; width:100%; min-height:34px }
+input:not([type=range]),textarea { user-select:text; border-bottom-color:var(--text3) }
+input:not([type=range]):focus,textarea:focus { outline:none; background:var(--card-solid); box-shadow:inset 0 -2px var(--accent); border-bottom-color:var(--accent) }
+input::placeholder,textarea::placeholder { color:var(--text3) }
+textarea { resize:vertical }
+select { text-overflow:ellipsis }
+option { background:var(--card-solid); color:var(--text) }
+select:hover { background-color:var(--control-hover) }
+input[type=range] { flex:1 }
+output { min-width:42px; text-align:right; font-variant-numeric:tabular-nums }
+.row>select,.row>input:not([type=range]) { width:42% }
+.hero { isolation:isolate; overflow:hidden }
+.vista { position:relative; padding:18px 17px; background:linear-gradient(110deg,#202f49,#374d7d); min-height:106px; gap:15px }
+.light .vista { background:linear-gradient(110deg,#e0f0ff,#bbd4fa) }
+.landscape { position:absolute; right:0; bottom:0; height:100%; width:76%; pointer-events:none; mask-image:linear-gradient(to right,transparent,#000 42%) }
+.light .landscape { opacity:.72 }
+.vista>*:not(.landscape) { position:relative }
+.kicker { font-weight:600; font-size:12px; color:#bde9ff; margin-bottom:5px }
+.light .kicker { color:#104c7b }
+.dot { background:currentColor; box-shadow:0 0 0 4px #98c8ff26; border-radius:50%; height:7px; width:7px; margin-left:4px }
+.live .dot { background:#63e8ac; box-shadow:0 0 0 4px #39dba733 }
+.light .live .dot { background:#007445 }
+#targetTitle { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; text-shadow:0 1px 5px #1b2c56 }
+.light #targetTitle { text-shadow:0 1px 5px #fff }
+#toggle { padding:11px 17px; box-shadow:0 3px 16px #14295036; font-size:14px }
+kbd { font:500 11px/16px var(--font-ui); background:#0002; padding:1px 6px; border:1px solid #0001; border-radius:4px; white-space:nowrap }
+.light kbd { background:#fff2 }
+.actions { display:grid; grid-template-columns:repeat(4,1fr); padding:11px 12px; gap:7px }
+.actions .button { padding-inline:4px; gap:6px }
+.actions .icon { color:var(--text2); width:16px }
+#swap { height:34px; padding:6px }
+.seg { background:#0001; border:1px solid var(--line); padding:3px; gap:3px; border-radius:9px }
+.seg button { flex:auto; padding:5px 12px; font-size:12px; color:var(--text2) }
+.seg button[aria-pressed=true] { background:var(--card-solid); color:var(--accent); box-shadow:0 1px 4px #0002; font-weight:600 }
+.hub-canvas:not(.light *) .seg button[aria-pressed=true] { background:#25385d }
+.seg .icon { width:16px; height:16px }
+.notice { align-items:start; padding:0 3px; gap:9px }
+.notice .icon { margin-top:1px }
+dialog { padding:20px; width:min(410px,94vw); max-height:90vh; border-radius:14px; color:var(--text); border:1px solid var(--stroke); background:var(--card-solid); box-shadow:0 16px 56px #0005 }
+dialog::backdrop { background:#070e2166; backdrop-filter:blur(4px) }
+dialog h2 { font-size:17px }
+.item { border-top:1px solid var(--line); padding-top:10px }
+#windowsList button { text-align:left; justify-content:start }
+#entries article { padding:14px 16px; user-select:text; white-space:pre-wrap }
+#entries p+p { font-size:15px; line-height:22px; margin-top:6px }
+.empty { padding:36px 14px; text-align:center }
+.empty svg { width:32px; height:32px; margin-bottom:10px }
+@media (max-width:600px) {
+  main,header,footer { padding-inline:12px }
+  .brand span, kbd { display:none }
+  nav { gap:2px }
+  .seg button { padding:5px 8px }
+  .actions { grid-template-columns:repeat(2,1fr) }
+  .row { padding:10px 12px }
+}
+@media (max-width:460px) {
+  nav .icon,.seg .icon { display:none }
+  nav button { padding:8px }
+  header { gap:3px; min-height:52px }
+  .pair:not(.languages) { grid-template-columns:1fr }
+  .responsive { flex-wrap:wrap }
+  .responsive>.grow,.responsive>select { flex-basis:100% }
+  #toggle { padding:10px }
+  .vista { padding:14px 11px; gap:6px }
+  .vista h1 { font-size:18px }
+  .stack.pad { padding:12px }
+}
+@media (max-height:360px) {
+  header,footer { min-height:34px }
+  nav button { padding-block:4px }
+}
+__STUDIO_CSS__
+</style>
+</head>
+<body>
+__ICONS__
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="t-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round">
+    <path d="M10 2h4l.6 2.5 2.2 1.2 2.4-.7 2 3.5-1.8 1.8v3.4l1.8 1.8-2 3.5-2.4-.7-2.2 1.2L14 22h-4l-.6-2.5-2.2-1.2-2.4.7-2-3.5 1.8-1.8v-3.4L2.8 8.5l2-3.5 2.4.7 2.2-1.2z"/><circle cx="12" cy="12" r="3.5"/>
+  </symbol>
+  <symbol id="t-language" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 5h13M8 2v3m4 0Q11 13 3 17m2-9q2 5 6 7m1 6 5-12 5 12m-8-4h6"/>
+  </symbol>
+  <symbol id="t-region" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+    <path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 12h8m-4-4v8"/>
+  </symbol>
+</svg>
+<header>
+  <div class="line brand">
+    <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+      <defs><linearGradient id="ribbon" x2=".8" y2="1"><stop stop-color="#59e5fc"/><stop offset="1" stop-color="#8382ff"/></linearGradient></defs>
+      <path fill="url(#ribbon)" d="M1 6Q8 3 12 9L17 17 24 5H34L18 32H8L13 24Z"/>
+      <path fill="#b5f2ff" d="M1 6Q8 3 12 9L17 17 13 24Z"/><path fill="var(--accent)" d="M29 18Q29 24 35 25 29 26 29 32 28 26 22 25 28 24 29 18"/>
+    </svg>
+    <span>Yuuri<b>TVG</b></span>
+  </div>
+  <nav aria-label="主导航">
+    <button data-page="hub" aria-current="true"><svg class="icon"><use href="#i-grid"/></svg>控制台</button>
+    <button data-page="studio"><svg class="icon"><use href="#t-language"/></svg>翻译工作室</button>
+    <button data-page="history"><svg class="icon"><use href="#i-history"/></svg>历史记录</button>
+    <button data-page="settings"><svg class="icon"><use href="#t-gear"/></svg>设置</button>
+  </nav>
+  <div class="rail">
+    <button data-go="services"><svg class="icon"><use href="#i-key"/></svg>服务与密钥</button>
+    <button data-go="words"><svg class="icon"><use href="#i-pages"/></svg>术语</button>
+    <button data-go="areas"><svg class="icon"><use href="#t-region"/></svg>区域预设</button>
+    <button data-cmd="launch_luna"><svg class="icon"><use href="#i-jump"/></svg>LunaTranslator</button>
+  </div>
+  <div class="rail bottom"><select data-config="language" data-language-name aria-label="界面语言"><option value="en">English</option><option value="vi">Tiếng Việt</option><option value="zh-CN">简体中文</option></select></div>
+</header>
+<main>
+  <section id="hub" class="rise" hidden>
+    <div class="line wrap heading"><h1 class="grow">实时翻译</h1><button class="link" data-go="recognition"><svg class="icon"><use href="#i-camera"/></svg>输入设置</button><button id="themeToggle" title="主题"><svg class="icon"><use href="#i-sun-moon"/></svg></button></div>
+    <div id="sources" class="seg"><button data-engine="windows"><svg class="icon"><use href="#i-desktops"/></svg>屏幕</button><button data-engine="vision">Gemini Vision</button><button data-engine="luna">LunaTranslator</button><button data-engine="stream">剪贴板与音频</button></div>
+    <div class="panel hero">
+      <div class="line vista">
+        <svg class="landscape" viewBox="0 0 470 108" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="sky"><stop stop-color="#ffbfaa"/><stop offset=".57" stop-color="#b097e1" stop-opacity=".66"/><stop offset="1" stop-color="#839afb" stop-opacity="0"/></radialGradient>
+            <linearGradient id="ridge" x2="1" y2=".5"><stop stop-color="#8c9ee8"/><stop offset="1" stop-color="#425196"/></linearGradient>
+          </defs>
+          <ellipse cx="191" cy="58" rx="215" ry="112" fill="url(#sky)"/>
+          <circle cx="195" cy="50" r="19" fill="#fff5d6"/>
+          <path d="M56 40h110l-59 2m90 11h90l-70 2m-34 3h54l-41 2" fill="#fff9eb" opacity=".55"/>
+          <path d="M0 66 82 52 112 60 141 44 173 63 199 70 249 49 264 52 285 43 335 64 414 17 470 60V108H0" fill="url(#ridge)"/>
+          <path d="M0 62 86 47 139 65 150 65 201 83 232 80 277 58 312 71 359 61 421 43 470 34V108H0" fill="#425499"/>
+          <path d="M0 90 53 76 97 72 177 88 239 93 290 84 347 72 385 56 470 78V108H0" fill="#33417c"/>
+          <path d="M92 108 155 96 229 99 318 91 398 74 470 45V108" fill="#213060"/>
+          <path d="M145 23q6 0 8 4 2-5 8-5m-37 11q4 0 6 3 1-4 6-4m95-13q5 0 6 3 2-4 7-4" stroke="#fffbec" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div class="grow">
+          <div class="line kicker"><i class="dot"></i><span id="running"></span></div>
+          <h1 id="targetTitle"></h1>
+        </div>
+        <button class="button primary" id="toggle" data-cmd="toggle"><svg class="icon" viewBox="0 0 20 20"><path fill="currentColor" id="play"/></svg><span id="runLabel"></span><kbd id="toggleKey"></kbd></button>
+      </div>
+      <div class="actions" id="screenActions">
+        <button class="button" id="choose"><svg class="icon"><use href="#t-region"/></svg>选择区域</button>
+        <button class="button" id="add"><svg class="icon"><use href="#i-widgets"/></svg>添加区域</button>
+        <button class="button" id="pickWindow"><svg class="icon"><use href="#i-pages"/></svg>选择窗口</button>
+        <button class="button" data-cmd="desktop"><svg class="icon"><use href="#i-desktops"/></svg>整个桌面</button>
+      </div>
+      <div id="lunaActions" class="row wrap" hidden><button class="button" data-cmd="launch_luna">打开 LunaTranslator</button><label class="line">端口<input type="number" min="1" max="65535" data-config="luna_port" required></label><span class="hint grow" id="connection"></span></div>
+      <div class="row" id="streamActions" hidden><span id="streams" class="grow"></span><button class="link" data-go="recognition">输入设置</button></div>
+    </div>
+    <div class="panel stack pad" id="route">
+      <div class="line">
+        <h2 class="grow"><svg class="icon glyph"><use href="#t-language"/></svg>翻译</h2>
+        <button class="link" data-go="services"><svg class="icon"><use href="#i-key"/></svg>服务与密钥</button>
+      </div>
+      <div class="pair languages">
+        <label class="field">源语言<select id="source"></select></label>
+        <button id="swap" title="交换语言" aria-label="交换语言"><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h16l-4-4m4 12H2l4 4"/></svg></button>
+        <label class="field">目标语言<select id="target"></select></label>
+      </div>
+      <div class="pair">
+        <label class="field">翻译服务<select data-config="provider"></select></label>
+        <label class="field">模型<input list="models" data-config="model" placeholder="服务默认模型" autocomplete="off" spellcheck="false"></label>
+        <datalist id="models"></datalist>
+      </div>
+      <div class="line hint"><svg class="icon"><use href="#i-info"/></svg><span id="providerHint"></span></div>
+    </div>
+    <div class="panel" id="layer">
+      <div class="row responsive">
+        <h2 class="grow"><svg class="icon glyph"><use href="#i-preview"/></svg>译文叠加</h2>
+        <div class="seg" id="layoutModes"><button data-mode="inplace"><svg class="icon"><use href="#i-widgets"/></svg>原位替换</button><button data-mode="subtitle"><svg class="icon"><use href="#i-title"/></svg>字幕</button></div><span class="hint" id="subtitleOnly" hidden>字幕</span>
+        <button class="switch" role="switch" data-config="overlay" aria-label="译文叠加"></button>
+      </div>
+      <div class="row">
+        <label for="opacity">不透明度</label><input type="range" min="0" max="100" data-config="opacity" id="opacity"><output for="opacity"></output>
+        <button class="link" data-go="display">样式</button>
+      </div>
+      <div class="sample" id="preview"><span id="sampleLine"></span></div>
+    </div>
+    <div class="line hint notice wrap"><svg class="icon"><use href="#i-lock"/></svg><p id="privacy" class="grow"></p><span id="timing"></span><button class="link" data-cmd="demo" id="demo">离线演示</button></div>
+    <div id="latest" class="panel stack pad" hidden><div class="line"><h2 class="grow">最近译文</h2><button class="link" data-cmd="history">历史记录</button></div><p class="hint" id="original"></p><p id="translated"></p></div>
+  </section>
+  <section id="studio" class="rise" hidden>
+    <h1 class="heading">翻译工作室</h1>
+    <div class="panel stack pad">
+      <div class="line wrap"><h2 class="grow" id="studioRoute"></h2><button class="link" data-go="services">服务与密钥</button></div>
+      <div class="pair"><label class="field">原文<textarea rows="7" maxlength="4000" id="draft" spellcheck="false"></textarea></label><label class="field">译文<textarea rows="7" id="result" readonly></textarea></label></div>
+      <div class="line"><span class="hint grow">Ctrl + Enter</span><button id="speak" class="button">朗读</button><button class="button primary" id="translateNow">翻译</button></div>
+    </div>
+    <div class="panel stack pad"><h2><svg class="icon glyph"><use href="#i-folder"/></svg>游戏文件与字幕</h2><p class="hint">选择原文件，再指定新文件。可翻译的文字会发送给所选服务。</p><div class="line wrap"><span class="hint grow" id="formats"></span><button class="button" id="localize">翻译文件</button></div></div>
+    <div class="panel stack pad"><h2>游戏配置</h2><p class="hint">保存语言、模型、术语、上下文、识别参数和叠加样式。</p><div class="line"><input class="grow" id="profile" placeholder="游戏名称" maxlength="60"><button class="button" id="saveProfile">保存预设</button></div><div class="stack" id="profiles"></div></div>
+  </section>
+  <section id="history" hidden class="rise">
+    <div class="line wrap heading"><h1 class="grow">历史记录</h1><button class="button" id="export" data-cmd="export">导出 JSON</button><button class="button danger" id="clearHistory">清空历史记录</button></div>
+    <input type="search" id="search" placeholder="搜索原文或译文" aria-label="搜索历史记录">
+    <div id="entries" class="stack"></div>
+    <div class="panel empty hint" id="empty"><svg class="icon"><use href="#i-history"/></svg><p id="emptyText"></p></div>
+  </section>
+  __SETTINGS__
+</main>
+<footer>
+  <button class="link" id="cancel" hidden data-cmd="cancel_job">取消</button>
+  <span id="portable" class="line hint"><svg class="icon"><use href="#i-folder"/></svg>便携版</span>
+  <span id="status" class="grow" role="status"></span>
+  <button data-cmd="hide"><svg class="icon"><use href="#i-inbox"/></svg>隐藏</button>
+  <button data-cmd="quit"><svg class="icon"><use href="#i-power"/></svg>退出</button>
+</footer>
+<dialog id="windows" aria-labelledby="windowsTitle">
+  <div class="stack"><div class="line"><h2 id="windowsTitle" class="grow">选择窗口</h2><button data-cmd="windows" class="link">刷新</button><button data-close>取消</button></div><div id="windowsList" class="stack"></div></div>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="question">
+  <div class="stack"><h2 id="question"></h2><p id="explanation"></p><div class="line"><button class="button grow" data-close autofocus>取消</button><button class="button primary grow" id="accept">确认</button></div></div>
+</dialog>
+<dialog id="languageDialog" aria-labelledby="languageTitle">
+  <div class="stack"><h2 id="languageTitle">语言代码</h2><input id="tag" placeholder="BCP 47 · pt-BR" aria-label="语言代码" required><div class="line"><button class="button grow" data-close>取消</button><button class="button primary grow" id="applyTag">应用</button></div></div>
+</dialog>
+<script>
+__I18N__
+</script>
+<script>
+'use strict';
+const catalogs = {en:__EN_JSON__, vi:__VI_JSON__, 'zh-CN':{}};
+const {text:t, format:fmt, capture, set:setLocale} = window.PecoFenceI18n;
+const translate = capture(document.body);
+const $ = id => document.getElementById(id);
+const all = selector => document.querySelectorAll(selector);
+const bridge = window.chrome?.webview;
+function send(cmd, payload={}) { bridge?.postMessage({cmd,...payload}); }
+let state, config, locale, page='hub';
+function save(patch) { send('save',{patch}); }
+function element(tag, text, className='') {
+  const node=document.createElement(tag);
+  node.textContent=text;
+  node.className=className;
+  return node;
+}
+function action(text, handler, className='button') {
+  const button=element('button',text,className);
+  button.onclick=handler;
+  return button;
+}
+function options(select, rows, value) {
+  const signature=JSON.stringify(rows);
+  if(select.dataset.options!==signature) {
+    select.replaceChildren(...rows.map(([id,text])=>new Option(text,id)));
+    select.dataset.options=signature;
+  }
+  if(value!==undefined) select.value=value;
+}
+function ask(question, explanation, onAccept) {
+  $('question').textContent=question;
+  $('explanation').textContent=explanation;
+  $('accept').onclick=()=>{ $('confirmDialog').close(); onAccept(); };
+  $('confirmDialog').showModal();
+}
+for(const button of all('[data-close]')) button.onclick=()=>button.closest('dialog').close();
+for(const button of all('[data-cmd]')) button.onclick=()=>{
+  const cmd=button.dataset.cmd;
+  if(cmd==='hide'||cmd==='quit') clearKeyFields();
+  send(cmd);
+};
+for(const button of all('[data-page]')) button.onclick=()=>{
+  showPage(button.dataset.page);
+  if(page==='history') send('history');
+};
+function showPage(name) {
+  if(!['hub','studio','history','settings'].includes(name)) return;
+  if(page!==name) {
+    clearKeyFields();
+    for(const dialog of all('dialog[open]')) dialog.close();
+    document.querySelector('main').scrollTop=0;
+  }
+  page=name;
+  for(const button of all('[data-page]')) {
+    const current=button.dataset.page===name;
+    button.setAttribute('aria-current',current);
+    $(button.dataset.page).hidden=!current;
+  }
+  if(page==='history' && state) renderHistory();
+}
+$('choose').onclick=()=>send('select',{add:false});
+$('add').onclick=()=>send('select',{add:true});
+$('pickWindow').onclick=()=>{
+  $('windowsList').textContent=t('正在查找窗口…');
+  $('windows').showModal();
+  send('windows');
+};
+function renderWindows(windows) {
+  $('windowsList').replaceChildren(...windows.map(({id,title})=>action(title,()=>{
+    $('windows').close(); send('window',{id});
+  })));
+  if(!windows.length) $('windowsList').textContent=t('未找到窗口。');
+}
+const commonTags='en vi ja ko zh-CN zh-TW fr de es pt-BR ru it th id ms fil hi ar tr nl pl uk cs da fi sv no el he hu ro bn fa'.split(' ');
+function renderLanguages() {
+  const names=new Intl.DisplayNames([locale],{type:'language'});
+  const tags=new Set([...commonTags,config.source,config.target]);
+  tags.delete('auto');
+  const rows=Array.from(tags,tag=>{
+    try { return [tag,names.of(tag)]; } catch { return [tag,tag]; }
+  });
+  rows.push(['',t('其他语言…')]);
+  options($('source'),[['auto',t('自动检测')],...rows],config.source);
+  options($('target'),rows,config.target);
+  $('swap').disabled=config.source==='auto';
+}
+for(const field of ['source','target']) {
+  $(field).onchange=event=>{
+    if(event.target.value) return save({[field]:event.target.value});
+    event.target.value=config[field];
+    $('tag').value='';
+    $('tag').setCustomValidity('');
+    $('applyTag').onclick=()=>{
+      try {
+        const [tag]=Intl.getCanonicalLocales($('tag').value.trim());
+        if(!tag || tag==='auto') throw new RangeError();
+        save({[field]:tag});
+        $('languageDialog').close();
+      } catch {
+        $('tag').setCustomValidity(t('请输入有效的 BCP 47 语言代码。'));
+        $('tag').reportValidity();
+      }
+    };
+    $('languageDialog').showModal();
+  };
+}
+$('tag').oninput=()=>$('tag').setCustomValidity('');
+$('swap').onclick=()=>save({source:config.target,target:config.source});
+for(const button of all('[data-mode]')) button.onclick=()=>save({mode:button.dataset.mode});
+$('search').oninput=renderHistory;
+$('clearHistory').onclick=()=>ask(t('清空历史记录？'),t('此操作无法撤销。'),()=>send('clear_history'));
+function renderHistory() {
+  const query=$('search').value.trim().toLowerCase();
+  const rows=state.history.filter(({source,target})=>!query || source.toLowerCase().includes(query) || target.toLowerCase().includes(query));
+  $('entries').replaceChildren(...rows.map(({source,target})=>{
+    const item=element('article','','panel');
+    const edit=action(t('编辑'),()=>{showPage('studio');$('draft').value=source;$('result').value=target;},'link');
+    const pin=action(t('添加到术语表'),()=>{showPage('settings');showCategory('words');$('term').value=source;$('meaning').value=target;$('meaning').focus();},'link');
+    const tools=element('div','','line wrap');tools.append(edit,pin);
+    item.append(element('p',source,'hint'),element('p',target),tools);
+    return item;
+  }));
+  $('clearHistory').disabled=!state.history.length;
+  $('export').disabled=busy||!state.history.length;
+  $('empty').hidden=rows.length>0;
+  $('emptyText').textContent=query?t('没有匹配的记录'):t('暂无翻译记录');
+}
+function renderHub() {
+  const {running}=state;
+  $('demo').hidden=running;
+  $('running').textContent=running?t('正在翻译'):t('待机');
+  $('running').parentElement.classList.toggle('live',running);
+  $('targetTitle').textContent=state.window || (config.regions.length?fmt('选定区域：{0}',config.regions.length):t('整个桌面'));
+  renderStudio();
+  $('targetTitle').title=$('targetTitle').textContent;
+  $('runLabel').textContent=running?t('停止翻译'):t('开始翻译');
+  $('play').setAttribute('d',running?'M4 4h12v12H4z':'M5 2.5 17 10 5 17.5Z');
+  $('toggleKey').textContent=config.hotkeys.toggle || '';
+  $('toggleKey').hidden=!config.hotkeys.toggle;
+  $('portable').hidden=!state.portable;
+  for(const button of all('[data-mode]')) button.setAttribute('aria-pressed',button.dataset.mode===config.mode);
+  renderLanguages();
+  const offline=config.provider==='opus'&&!config.fallbacks.length&&config.engine!=='vision'&&!config.audio;
+  const warnings=[offline?t('文字在本机处理。'):t('翻译服务和备用服务可能收到识别的文字、上下文和术语。')];
+  if(config.engine==='vision') warnings.push(t('屏幕截图将发送给 Gemini。'));
+  if(config.audio && config.engine!=='luna') warnings.push(t('音频将发送给 Groq。'));
+  if(config.clipboard && config.engine!=='luna') warnings.push(t('剪贴板文字也会被翻译。'));
+  $('privacy').textContent=warnings.join(' ');
+}
+// Settings bindings follow the same state snapshot as the hub.
+function showCategory(id) {
+  if(id!=='services') clearKeyFields();
+  for(const button of all('#categories button')) {
+    const active=button.dataset.go===id;
+    button.setAttribute('aria-pressed',active);
+    $(button.dataset.go).hidden=!active;
+  }
+  document.querySelector('main').scrollTop=0;
+}
+for(const button of all('[data-go]')) button.onclick=()=>{
+  showPage('settings');
+  showCategory(button.dataset.go);
+};
+showCategory('display');
+function updateOutput(node) {
+  node.nextElementSibling.value=node.value+(node.dataset.config==='opacity'?'%':'');
+}
+for(const node of all('[data-config]')) {
+  const field=node.dataset.config;
+  if(node.matches('[role=switch]')) {
+    node.onclick=()=>{
+      const next=!config[field];
+      const change=()=>save({[field]:next});
+      if(next && (field==='clipboard'||field==='audio')) {
+        ask(fmt('启用“{0}”？',$(field+'Label').textContent),$(field+'Hint').textContent,change);
+      } else change();
+    };
+    continue;
+  }
+  if(node.type==='range') node.oninput=()=>updateOutput(node);
+  node.onchange=()=>{
+    if(!node.reportValidity()) { node.value=config[field]; return; }
+    const value=['number','range'].includes(node.type)?Number(node.value):node.value.trim();
+    if(field==='provider') {
+      save({provider:value,model:'',fallbacks:config.fallbacks.filter(id=>id!==value)});
+    } else if(field==='engine' && value==='vision') {
+      node.value=config.engine;
+      ask(t('启用 Gemini Vision？'),t('屏幕截图将发送给 Gemini。'),()=>save({engine:value}));
+    } else save({[field]:value});
+  };
+}
+for(const node of all('[data-hotkey]')) {
+  node.onchange=()=>save({hotkeys:{...config.hotkeys,[node.dataset.hotkey]:node.value.trim()}});
+}
+function renderBindings() {
+  for(const node of all('[data-config],[data-hotkey]')) {
+    const field=node.dataset.config;
+    if(node.matches('[role=switch]')) node.setAttribute('aria-checked',config[field]);
+    else if(node!==document.activeElement || node.matches('select')) {
+      node.value=field?config[field]:config.hotkeys[node.dataset.hotkey] || '';
+      if(node.type==='range') updateOutput(node);
+    }
+  }
+}
+// Credentials exist only in masked input elements until the explicit replacement command.
+function addKeyField() {
+  const input=document.createElement('input');
+  input.type='password';
+  input.autocomplete='new-password';
+  input.spellcheck=false;
+  input.placeholder=t('输入新密钥');
+  input.setAttribute('aria-label',input.placeholder);
+  input.oninput=()=>{
+    $('saveKeys').disabled=![...all('#keyFields input')].some(n=>n.value.trim());
+  };
+  $('keyFields').append(input);
+  return input;
+}
+function clearKeyFields() {
+  for(const input of all('#keyFields input')) input.value='';
+  $('keyFields').replaceChildren();
+  $('saveKeys').disabled=true;
+  addKeyField();
+}
+function keyCount(id) { return state.key_counts[id] || 0; }
+function renderKeyCount() {
+  const count=keyCount($('keyProvider').value);
+  $('keyCount').textContent=fmt('已保存 {0} 个密钥。提交后将替换此服务的全部密钥。',count);
+  $('deleteKeys').disabled=!count;
+}
+$('keyProvider').onchange=()=>{ clearKeyFields(); renderKeyCount(); };
+$('moreKeys').onclick=()=>addKeyField().focus();
+$('saveKeys').onclick=()=>{
+  const keys=[...all('#keyFields input')].map(n=>n.value.trim()).filter(Boolean);
+  if(keys.length) send('keys',{provider:$('keyProvider').value,keys});
+  clearKeyFields();
+};
+$('deleteKeys').onclick=()=>{
+  const provider=$('keyProvider').value;
+  ask(fmt('删除 {0} 的所有密钥？',providerName(provider)),t('此操作无法撤销。'),()=>{
+    send('keys',{provider,keys:[]});
+    clearKeyFields();
+  });
+};
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearKeyFields(); });
+function providerName(id) { return state.providers.find(p=>p.id===id)?.name || id; }
+function item(text,...buttons) {
+  const row=element('div','','line item wrap');
+  row.append(element('span',text,'grow'),...buttons);
+  return row;
+}
+$('addFallback').onclick=()=>save({fallbacks:[...config.fallbacks,$('fallback').value]});
+function renderServices(providerChanged) {
+  const rows=state.providers.map(({id,name})=>[id,name]);
+  const {provider,fallbacks}=config;
+  for(const node of all('[data-config=provider]')) options(node,rows,provider);
+  const models=state.providers.find(p=>p.id===provider)?.models || [];
+  options($('models'),models.map(m=>[m,m]));
+  const google=provider==='google',opus=provider==='opus';
+  const local=['ollama','lmstudio'].includes(provider);
+  for(const node of all('[data-config=model]')) {
+    node.disabled=google||opus;
+    node.placeholder=google||opus?t('无需选择模型'):t('服务默认模型');
+  }
+  const hint=opus?t('本机离线翻译，仅支持英语到越南语。'):google?t('非官方 Google 网页翻译，无需密钥。文本会发送给 Google。'):
+    local?t('请先启动本地服务并加载模型。'):
+    keyCount(provider)?fmt('已保存密钥：{0}',keyCount(provider)):t('请先为此服务添加 API 密钥。');
+  $('providerHint').textContent=$('serviceHint').textContent=hint;
+  const keyed=rows.filter(([id])=>!['opus','google','ollama','lmstudio'].includes(id));
+  const chosen=providerChanged && keyed.some(([id])=>id===provider)?provider:$('keyProvider').value;
+  options($('keyProvider'),keyed,chosen || keyed[0]?.[0]);
+  if(providerChanged) clearKeyFields();
+  renderKeyCount();
+  const remaining=rows.filter(([id])=>id!==provider && !fallbacks.includes(id));
+  options($('fallback'),remaining);
+  $('addFallback').disabled=!remaining.length;
+  $('fallbacks').replaceChildren(...fallbacks.map((id,i)=>item(`${i+1}. ${providerName(id)}`,
+    action(t('移除'),()=>save({fallbacks:fallbacks.filter(f=>f!==id)}),'link'))));
+}
+function without(map,key) {
+  const copy={...map};
+  delete copy[key];
+  return copy;
+}
+$('addTerm').onclick=()=>{
+  const term=$('term').value.trim(), meaning=$('meaning').value.trim();
+  if(!term || !meaning) { $(term?'meaning':'term').focus(); return; }
+  save({glossary:{...config.glossary,[term]:meaning}});
+  $('term').value=$('meaning').value='';
+  $('term').focus();
+};
+$('addArea').onclick=()=>send('select',{add:true});
+$('savePreset').onclick=()=>{
+  const name=$('presetName').value.trim();
+  if(!name) { $('presetName').focus(); return; }
+  const apply=()=>{
+    save({presets:{...config.presets,[name]:config.regions}});
+    $('presetName').value='';
+  };
+  if(Object.hasOwn(config.presets,name)) ask(fmt('替换预设“{0}”？',name),t('此操作无法撤销。'),apply);
+  else apply();
+};
+function renderCollections() {
+  const {glossary,regions,presets}=config;
+  $('terms').replaceChildren(...Object.entries(glossary).map(([term,meaning])=>item(`${term} → ${meaning}`,
+    action(t('编辑'),()=>{ $('term').value=term; $('meaning').value=meaning; $('meaning').focus(); }),
+    action(t('删除'),()=>save({glossary:without(glossary,term)}),'danger'))));
+  $('savePreset').disabled=!regions.length;
+  $('add').disabled=$('addArea').disabled=regions.length>=5;
+  $('regions').replaceChildren(...regions.map(({x,y,w,h},i)=>item(`${i+1}.  ${w} × ${h} px  ·  (${x}, ${y})`,
+    action(t('移除'),()=>save({regions:regions.filter((r,j)=>j!==i)}),'link'))));
+  if(!regions.length) $('regions').textContent=t('请先选择一个屏幕区域。');
+  $('presets').replaceChildren(...Object.entries(presets).map(([name,rects])=>item(`${name} (${rects.length})`,
+    action(t('应用'),()=>save({regions:rects})),
+    action(t('删除'),()=>save({presets:without(presets,name)}),'danger'))));
+  if(!$('presets').children.length) $('presets').textContent=t('暂无预设');
+}
+function changeLanguage(next) {
+  locale=Object.hasOwn(catalogs,next)?next:'en';
+  setLocale(locale,catalogs[locale]);
+  translate();
+}
+function receive({data}) {
+  switch(data?.event) {
+    case 'state': {
+      const initial=!state;
+      const providerChanged=initial || config.provider!==data.config.provider || locale!==data.config.language;
+      state=data;
+      config=state.config;
+      if(locale!==config.language) changeLanguage(config.language);
+      document.documentElement.classList.toggle('light',config.theme==='light');
+      document.body.classList.toggle('hub-canvas',config.material==='glass');
+      renderHub();
+      renderServices(providerChanged);
+      renderBindings();
+      renderCollections();
+      if(initial) showPage(page);
+      else if(page==='history') renderHistory();
+      break;
+    }
+    case 'page': showPage(data.page); break;
+    case 'job': updateJob(data);break;
+    case 'smoke': requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if($('toggle').offsetWidth>0 && $('runLabel').textContent===t('开始翻译') && locale==='vi' && $('target').value==='vi'){
+        showPage('studio');
+        if($('translateNow').offsetWidth>0 && $('formats').textContent.includes('SRT'))send('smoke_passed');
+      }
+    }));break;
+    case 'timing': $('timing').textContent=data.ms+' ms';break;
+    case 'bridge': $('connection').textContent=data.message;break;
+    case 'windows': renderWindows(data.windows); break;
+    case 'status': $('status').textContent=data.message; break;
+  }
+}
+__STUDIO_JS__
+changeLanguage('en');
+bridge?.addEventListener('message',receive);
+send('ready');
+</script>
+</body>
+</html>

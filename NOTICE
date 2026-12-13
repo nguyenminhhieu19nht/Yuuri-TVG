@@ -1,0 +1,22 @@
+YuuriTVG. Adapted YuuriTranslateVG and PecoFence interface and localization assets.
+Modified Hub, settings and locale support for screen translation.
+
+PecoFence
+Copyright 2026 PecoFence contributors
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this
+software except in compliance with the License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the
+License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+either express or implied. See the License for the specific language governing permissions
+and limitations under the License.
+
+Optional standalone LunaTranslator v12.1.4.9, HIllya51 and contributors, GPL v3.
+Release and sources https://github.com/HIllya51/LunaTranslator/tree/v12.1.4.9
+Optional OPUS-MT English to Vietnamese by Joerg Tiedemann and Santhosh Thottingal,
+EAMT 2020, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Argos package https://argos-net.com/v1/translate-en_vi-1_9.argosmodel
+See the installed model README.md. We use the supplied model without retraining.

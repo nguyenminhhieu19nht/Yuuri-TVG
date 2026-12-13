@@ -1,0 +1,214 @@
+/*!
+PecoFence design tokens and the components the Quick Control Hub and the Space preview share.
+
+This file is not loaded from disk at run time: `crates/app/src/settings_host.rs` inlines it
+into the page it builds (`DESIGN_TOKENS_CSS`, `HUB_ICONS_SVG`), so the whole interface is
+offline and portable. Keep it free of `@import` and of any url() that names a server.
+
+The four durations and the four curves are the app's own motion language
+(`crates/render/src/motion.rs`); a control that animates takes one of them, never a time of its
+own. `prefers-reduced-motion` turns every one of them off, as Windows' animation switch does.
+*/
+
+:root {
+  color-scheme: dark;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --font-cjk: "Microsoft YaHei UI", "Microsoft YaHei";
+  --font-display: "Segoe UI Variable Display", "Segoe UI", var(--font-cjk), sans-serif;
+  --font-mono: "Cascadia Mono", "Consolas", monospace;
+
+  /* Surfaces (Fluent: a translucent plate over the wallpaper, a card over that). */
+  --sheet: #1c1c1c;
+  --card: #2b2b2be6;
+  --card-solid: #2b2b2b;
+  --text: #ffffff;
+  --text2: #cfcfcf;
+  --text3: #9d9d9d;
+  --text-disabled: #6d6d6d;
+  --line: #ffffff14;
+  --stroke: #ffffff1a;
+
+  /* Controls: a hairline fill that answers the pointer and the press. */
+  --control: #ffffff0f;
+  --control-hover: #ffffff17;
+  --control-pressed: #ffffff0a;
+  --control-disabled: #ffffff0a;
+
+  /* Accent taken from the Windows accent colour where the page is told it. */
+  --accent: #60cdff;
+  --accent-hover: #60cdffe6;
+  --on-accent: #000000;
+  --ok: #6ccb5f;
+  --warn: #fce100;
+  --error: #ff99a4;
+
+  /* Glass: the Liquid Glass look of the macOS Control Center, over the page's own tray. */
+  --glass-bg: #ffffff0d;
+  --glass-stroke: #ffffff1f;
+  --glass-blur: blur(20px) saturate(160%);
+  --glass-shadow: 0 1px 1px #0000001f, 0 8px 24px #00000042, inset 0 1px 0 #ffffff1a;
+
+  --radius-card: 12px;
+  --radius-control: 6px;
+  --radius-pill: 999px;
+
+  /* Motion: the app's four times and four curves. */
+  --faster: 83ms;
+  --fast: 167ms;
+  --normal: 250ms;
+  --slow: 333ms;
+  --decelerate: cubic-bezier(0.22, 1, 0.36, 1);
+  --accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --point-to-point: cubic-bezier(0.55, 0.55, 0, 1);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root.light {
+  color-scheme: light;
+  --sheet: #f3f3f3;
+  --card: #ffffffd9;
+  --card-solid: #ffffff;
+  --text: #1b1b1b;
+  --text2: #5d5d5d;
+  --text3: #6e6e6e;
+  --text-disabled: #a0a0a0;
+  --line: #0000000f;
+  --stroke: #00000014;
+  --control: #ffffffb3;
+  --control-hover: #f9f9f9;
+  --control-pressed: #f0f0f0;
+  --control-disabled: #f9f9f94d;
+  --accent: #005fb8;
+  --accent-hover: #005fb8e6;
+  --on-accent: #ffffff;
+  --ok: #0f7b0f;
+  --warn: #9d5d00;
+  --error: #c42b1c;
+  --glass-bg: #ffffff66;
+  --glass-stroke: #ffffffcc;
+  --glass-shadow: 0 1px 1px #0000000a, 0 8px 24px #0000001a, inset 0 1px 0 #ffffffcc;
+}
+
+:root:lang(zh-TW) { --font-cjk: "Microsoft JhengHei UI", "Microsoft JhengHei"; }
+:root:lang(ja) { --font-cjk: "Yu Gothic UI", "Meiryo UI"; }
+:root:lang(ko) { --font-cjk: "Malgun Gothic"; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  color: var(--text);
+  font: 14px/20px var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* The hub's background: the desktop wallpaper seen through a strong blur, the Control Center's
+   tray. The page itself is transparent, so a host that draws Mica shows it through. */
+.hub-canvas {
+  background:
+    radial-gradient(120% 120% at 8% -10%, #6f93d8cc 0%, transparent 62%),
+    radial-gradient(100% 110% at 104% 108%, #c98a78cc 0%, transparent 58%),
+    linear-gradient(155deg, #1f2744, #0e1320);
+}
+:root.light .hub-canvas {
+  background:
+    radial-gradient(120% 120% at 8% -10%, #a9c3f3dd 0%, transparent 62%),
+    radial-gradient(100% 110% at 104% 108%, #f1c3b3dd 0%, transparent 58%),
+    linear-gradient(155deg, #dfe7f8, #f7fafd);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-stroke);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* A switch: the track answers, the knob springs across. */
+.switch {
+  flex: none;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-pill);
+  background: var(--control);
+  position: relative;
+  transition: background-color var(--fast) var(--decelerate), border-color var(--fast) var(--decelerate);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text2);
+  transition: transform var(--fast) var(--spring), background-color var(--fast) var(--decelerate), width var(--faster) var(--spring);
+}
+.switch[aria-checked="true"] { background: var(--accent); border-color: transparent; }
+.switch[aria-checked="true"]::after { transform: translateX(18px); background: var(--on-accent); }
+.switch:disabled { opacity: 0.45; }
+.switch:not(:disabled):hover::after { width: 17px; }
+.switch:not(:disabled):active::after { width: 19px; }
+
+/* The ⓘ button: a thin ring with an i, next to every feature's name. */
+.info-btn {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--stroke);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text2);
+  font: 600 11px/1 var(--font-display);
+  cursor: pointer;
+  transition: background-color var(--faster) linear, color var(--faster) linear, border-color var(--faster) linear;
+}
+.info-btn:hover { background: var(--control-hover); color: var(--text); border-color: transparent; }
+.info-btn:active { background: var(--control-pressed); }
+
+.button {
+  appearance: none;
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-control);
+  background: var(--control);
+  color: var(--text);
+  font: 500 13px/18px var(--font-ui);
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background-color var(--faster) linear, border-color var(--faster) linear, transform var(--faster) var(--spring);
+}
+.button:hover { background: var(--control-hover); }
+.button:active { background: var(--control-pressed); transform: scale(0.98); }
+.button.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 600; }
+.button.primary:hover { background: var(--accent-hover); }
+
+/* A drawer of a feature: two panels - what it does, and how to use it. */
+.drawer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height var(--normal) var(--decelerate), opacity var(--fast) linear;
+  opacity: 0;
+}
+.drawer.open { max-height: 640px; opacity: 1; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise-in var(--fast) var(--decelerate) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

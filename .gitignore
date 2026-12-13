@@ -1,0 +1,13 @@
+/target*
+**/target/
+**/target-*/
+*.WebView2/
+/dist/
+/config/
+.env*
+*.log
+*.pdb
+*.lnk
+*.user
+__pycache__/
+/.references/
