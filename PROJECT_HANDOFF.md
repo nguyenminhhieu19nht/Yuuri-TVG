@@ -1,4 +1,12 @@
-# YuuriTVG 0.4.0 · Bàn giao ngày 14/12/2026
+# YuuriTVG 0.5.0 · Bàn giao ngày 14/12/2026
+
+## Chrome và Edge 0.5.0
+
+Repo riêng tư [Yuuri-TVG](https://github.com/nguyenminhhieu19nht/Yuuri-TVG), nhánh `main`. Xem `docs/BROWSER.md`. `browser/` là tiện ích nạp thủ công trên từng trình duyệt. `crates/ytvg-app/src/browser.rs` tạo `YuuriBrowser.exe` độc lập, dùng stdin/stdout Native Messaging. Mỗi tab đang dịch có một tiến trình và cache riêng. Không ghi log vào stdout. Không dùng cache đĩa hoặc dịch vụ dự phòng. `browser/worker.js` cắt ảnh tab trước khi gửi. `content.js` tạo lớp phủ, chọn vùng và đọc trước TextTrack. Bản thử chỉ xét video trong tài liệu chính.
+
+Máy này đã cập nhật `dist/YuuriTVG.exe` và đăng ký `dist/YuuriBrowser.exe` cho HKCU Chrome/Edge. Bản desktop cũ được giữ ở `dist/YuuriTVG-previous-0.4.0.exe`. Nếu còn tiến trình cũ đang ẩn, chọn Thoát rồi mở lại shortcut. Lần cài mới cần build release, cài OPUS, chạy `python scripts/browser.py` và Load unpacked thư mục `browser`. Khi đổi JS hãy tải lại tiện ích và trang đang dịch. Khi đổi Rust, dừng các phiên trước khi đăng ký lại. Gỡ bằng `python scripts/browser.py --remove` và gỡ tiện ích trong trình duyệt.
+
+Đã qua 66 test Rust, check, fmt, clippy, locales, giao diện desktop và smoke WebView2/OPUS. Chạy `python -m playwright install chromium --no-shell`, `python scripts/verify-browser.py` và `python scripts/verify-browser.py --edge` sau khi đăng ký host. Đã thử dịch chữ, tua WebM với TextTrack, phục hồi phụ đề, cập nhật OCR và Esc trên trang dựng sẵn. Dùng `--screenshots` để tạo lại hình. Chưa thử game/phim thương mại hay dịch vụ trả phí.
 
 ## Bắt đầu ở đây
 
@@ -45,4 +53,4 @@ Một lượt benchmark release với 12 câu tiếng Anh giả lập cho median
 
 ## Prompt sao chép sang chat mới
 
-> Đọc PROJECT_HANDOFF.md, TASK_BOARD.md, AGENTS.md và docs/CINEMA.md trong C:\Users\doget\Documents\LunaTranslator\YuuriTVG, kiểm tra git status rồi tiếp tục từ bản 0.4.0 theo yêu cầu mới. Chủ động triển khai, kiểm tra bằng dữ liệu dựng sẵn, build, cập nhật dist và tài liệu bàn giao. Giữ UI ba ngôn ngữ, khóa DPAPI, file gốc và cấu hình cá nhân. Báo kết quả bằng tiếng Việt, phân biệt rõ phần đã đo với phần chưa thử thực tế.
+> Đọc PROJECT_HANDOFF.md, TASK_BOARD.md, AGENTS.md, docs/BROWSER.md và docs/CINEMA.md trong C:\Users\doget\Documents\LunaTranslator\YuuriTVG, kiểm tra git status rồi tiếp tục từ bản 0.5.0 theo yêu cầu mới. Chủ động triển khai, kiểm tra bằng dữ liệu dựng sẵn, build, cập nhật dist và tài liệu bàn giao. Giữ UI ba ngôn ngữ, khóa DPAPI, file gốc và cấu hình cá nhân. Báo kết quả bằng tiếng Việt, phân biệt rõ phần đã đo với phần chưa thử thực tế.

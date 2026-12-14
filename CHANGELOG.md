@@ -1,3 +1,8 @@
+# 0.5.0 · 2026-12-14
+
+- Thêm [tiện ích Chrome/Edge](docs/BROWSER.md) dịch trước phụ đề HTML5, khoanh vùng OCR và dịch chữ đã chọn. Chỉnh giao diện song ngữ, cỡ chữ và vị trí. Kết nối trực tiếp với YuuriBrowser trên Windows.
+- Added the [Chrome/Edge extension](docs/BROWSER.md#english) with HTML5 caption prefetch, OCR regions, text selection and configurable bilingual overlays. Native Messaging connects directly to YuuriBrowser on Windows.
+
 # 0.4.0 · 2026-12-14
 
 Rạp phim phát video cục bộ, dịch trước SRT/VTT/ASS/SSA và quét trước chữ dính vào hình bằng Windows OCR. Thêm đồng bộ theo thời gian phát, chờ khi chậm, song ngữ, tua theo câu, lặp câu, sửa và xuất SRT. Phụ đề trực tiếp ưu tiên khung hình mới, lọc màu chữ, nạp sớm OPUS và đo thời gian. Thêm Whisper Turbo tùy chọn và hướng dẫn F1.

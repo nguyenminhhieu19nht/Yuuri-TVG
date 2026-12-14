@@ -1,8 +1,12 @@
-# YuuriTVG 0.4.0 · Windows x64
+# YuuriTVG 0.5.0 · Windows x64
 
 YuuriTVG dịch lời thoại game, phụ đề và chữ trên màn hình. Giao diện PecoFence có tiếng Việt, Anh và Trung giản thể, nền sáng hoặc tối, kiểu Fluent hoặc kính mờ.
 
 ![Trang chính tiếng Việt](docs/hub-vi.png)
+
+## Chrome và Edge
+
+[Cài tiện ích YuuriTVG](docs/BROWSER.md) rồi nhấn **Alt+Shift+Y** trên trang web. Bật CC và chọn **Dịch phụ đề phim** để dịch trước theo thời gian phát. Với game hoặc chữ nằm trong hình, chọn **Khoanh vùng dịch** rồi kéo quanh hộp thoại. Bạn cũng có thể bôi đen chữ và chọn **Dịch chữ đã chọn**. Nhấn **Esc** để dừng. OPUS dịch Anh → Việt ngay trên máy.
 
 ## Xem phim với phụ đề dịch trước
 
@@ -30,6 +34,10 @@ Nhấn **F1** khi đang chỉnh một thông số hoặc chọn **Hướng dẫn
 YuuriTVG translates game dialogue, subtitles and on-screen text. The PecoFence interface supports English, Vietnamese and Simplified Chinese, light and dark themes, and Fluent or frosted glass styles.
 
 ![English home screen](docs/hub-en.png)
+
+### Chrome and Edge
+
+[Install the YuuriTVG extension](docs/BROWSER.md#english) and press **Alt+Shift+Y** on a web page. Enable CC and choose **Video captions** to translate ahead of playback. For games or burned-in text, choose **Select a region** and drag around the dialogue. You can also highlight text and choose **Translate selection**. Press **Esc** to stop. OPUS translates English to Vietnamese locally.
 
 ### Watch with translated subtitles
 

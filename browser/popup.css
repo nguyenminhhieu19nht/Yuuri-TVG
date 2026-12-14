@@ -1,0 +1,33 @@
+:root {color-scheme:light dark; --bg:#f3f6fa; --panel:#fff; --text:#172135; --soft:#53637b; --line:#dde4ed; --accent:#1264bf; --wash:#e8f2ff}
+@media(prefers-color-scheme:dark){
+  :root {--bg:#161920; --panel:#222832; --text:#f6f9ff; --soft:#bdc8dc; --line:#363f4c; --accent:#87c3ff; --wash:#213952}
+}
+* {box-sizing:border-box}
+body {margin:0; width:360px; padding:16px; font:13px/1.4 'Segoe UI',sans-serif; background:var(--bg); color:var(--text); accent-color:var(--accent)}
+header,label,button {display:flex; align-items:center; gap:10px}
+header strong {font-size:17px; letter-spacing:-.5px}
+#status {font-size:12px; color:var(--soft)}
+#status.ok {color:light-dark(#08774e,#82e6ba)}
+header select, label select, input {margin-left:auto}
+section,main {margin:12px 0; border:1px solid var(--line); background:var(--panel); border-radius:14px; overflow:hidden}
+section {padding:10px 12px}
+select,button {font:inherit; color:inherit; cursor:pointer; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px}
+#engine {width:100%; font-weight:600}
+button {width:100%; text-align:left; border:none; padding:12px; border-radius:0}
+button+button {border-top:1px solid var(--line)}
+button:enabled:hover,button.active {background:var(--wash)}
+button:disabled {opacity:.6;cursor:default}
+button::after {content:'›'; margin-left:auto; font-size:20px; color:var(--soft)}
+svg {width:36px; padding:7px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; color:var(--accent); background:var(--wash); border-radius:10px; flex:none}
+small,p {display:block; color:var(--soft); font-size:12px}
+small {margin-top:2px}
+p {margin:6px 0 0}
+label {min-height:32px}
+input {cursor:pointer}
+input[type=checkbox] {width:17px;height:17px}
+output {font-variant-numeric:tabular-nums}
+#stop {justify-content:center; color:light-dark(#af2334,#ffaeae); border-radius:9px; padding:8px; font-weight:600; margin-bottom:10px}
+#stop::after,[hidden],p:empty {display:none}
+#error {color:light-dark(#af2334,#ffaeae); margin-bottom:8px}
+summary {cursor:pointer;color:var(--accent);font-weight:600}
+details p {line-height:1.55}

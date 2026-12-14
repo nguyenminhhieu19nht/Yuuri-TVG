@@ -2785,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "ytvg-app"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "regex",
@@ -2808,7 +2808,7 @@ dependencies = [
 
 [[package]]
 name = "ytvg-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "serde",
@@ -2817,7 +2817,7 @@ dependencies = [
 
 [[package]]
 name = "ytvg-llm"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2834,7 +2834,7 @@ dependencies = [
 
 [[package]]
 name = "ytvg-ocr"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2845,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "ytvg-overlay"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "windows",

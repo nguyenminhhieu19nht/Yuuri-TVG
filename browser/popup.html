@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>YuuriTVG</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+  <header>
+    <img src="48.png" width="36" height="36" alt="">
+    <div><strong>YuuriTVG</strong><div id="status" role="status">…</div></div>
+    <select id="lang" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh-CN">简体中文</option></select>
+  </header>
+  <section>
+    <select id="engine" aria-label="Translation"><option value="offline">OPUS · EN → VI</option><option value="desktop" disabled>Desktop</option></select>
+    <p id="privacy"></p>
+  </section>
+  <main>
+    <button id="film" disabled><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 10a3 3 0 1 0 0 4m8-4a3 3 0 1 0 0 4"/></svg><span><b data-t="film"></b><small data-t="filmTip"></small></span></button>
+    <button id="region" disabled><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5M7 10h10M7 14h7"/></svg><span><b data-t="region"></b><small data-t="regionTip"></small></span></button>
+    <button id="selection" disabled><svg viewBox="0 0 24 24"><path d="M5 8V5h14v3M12 5v14m-4 0h8"/></svg><span><b data-t="selection"></b><small data-t="selectionTip"></small></span></button>
+  </main>
+  <section>
+    <label><span data-t="dual"></span><input type="checkbox" id="dual"></label>
+    <label><span data-t="size"></span><input type="range" id="size" min="14" max="42" step="2"><output></output></label>
+    <label><span data-t="position"></span><select id="position"><option value="bottom" data-t="bottom"></option><option value="top" data-t="top"></option></select></label>
+  </section>
+  <button id="stop" hidden><span data-t="stop"></span> · Esc</button>
+  <p id="error" role="alert"></p>
+  <details><summary data-t="guide"></summary><p data-t="help"></p></details>
+  <script src="popup.js"></script>
+</body>
+</html>

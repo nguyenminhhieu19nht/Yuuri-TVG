@@ -1,4 +1,5 @@
 # YuuriTVG · Windows x64
+Browser integration uses the separate YuuriBrowser binary. See docs/BROWSER.md. Register with `python scripts/browser.py` after building release. Run `python scripts/verify-browser.py` and repeat with `--edge` in temporary profiles. Keep the fixed extension ID in sync with the Rust host and installer. Chromium can leave activeCues empty at time zero or after seek, so retain the playback-clock fallback.
 Cinema uses local blob URLs and sends grayscale crops only to local OCR. See docs/CINEMA.md. Verify video → OCR → OPUS → SRT on the synthetic scripts/fixture.webm with `python scripts/check-release.py --opus --bench`. In live.rs, watch::Receiver::changed consumes the update. Mark it changed again when cancelling an old translation so a paused movie's last caption is still processed.
 Read PROJECT_HANDOFF.md and TASK_BOARD.md when resuming. Read relevant code only.
 The lead integrates, owns root files, Cargo.lock, core, packaging and docs. Run cargo fmt -p YOUR_CRATE in lanes.

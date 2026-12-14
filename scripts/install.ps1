@@ -1,4 +1,4 @@
-param([switch]$OfflineVi, [switch]$WithLuna)
+param([switch]$OfflineVi, [switch]$WithLuna, [switch]$Browser)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $dist=Join-Path $root 'dist'
@@ -21,6 +21,10 @@ if($OfflineVi){
     }
 }
 Copy-Item -LiteralPath "$root\target\release\YuuriTVG.exe" -Destination $binary
+if($Browser) {
+    python "$root\scripts\browser.py"
+    if($LASTEXITCODE -ne 0){throw 'Browser registration failed'}
+}
 foreach($arg in '--smoke','--create-shortcut') {
     $app=Start-Process $binary -ArgumentList $arg -Wait -PassThru
     if($app.ExitCode -ne 0){throw "Failed $arg"}

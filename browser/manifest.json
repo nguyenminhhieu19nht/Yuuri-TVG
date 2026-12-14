@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "YuuriTVG",
+  "version": "0.5.0",
+  "description": "Translate HTML5 subtitles, game dialogue and selected text with YuuriTVG for Windows.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzne5YYOuJDga2vndA4Bh7CSEiE76xySLXDtalDU0+5A4yQdn3g5nMZatArfSU8QxT0uqGyOXUn6cnN/wRdEUMPQJzlAnKZsOKJqw21nBgTTLIu+NYkH9fsFDIbRjiXiqvkIoWFE3n73r4qkn787TNILRmZv5zUDLiHHahf5q8KnTaC0OkAxlH0pAdzlqCj9AMRKoECuoa5Edsa7fb4jliLDV2tXa/VjT4mR863sfYmu1qAHB3YMgFAU+8YW79VeeKEgxUNRbpl1aeTKW+vMyVjDMxGtu2CZTgzhIjI8zYdB5xaeBvhsxA9okqs84QUB/L/EYr3Ybe0WhBZldFuBQtQIDAQAB",
+  "icons": {"16":"16.png", "32":"32.png", "48":"48.png", "128":"128.png"},
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "storage"],
+  "background": {"service_worker":"worker.js"},
+  "action": {"default_popup":"popup.html", "default_title":"YuuriTVG"},
+  "commands": {
+    "_execute_action": {"suggested_key":{"default":"Alt+Shift+Y"}},
+    "stop": {"description":"Stop YuuriTVG in this tab"}
+  }
+}

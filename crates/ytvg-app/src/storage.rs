@@ -90,6 +90,7 @@ pub fn keys(dir: &Path) -> Result<Keys> {
         false,
     )?)?)
 }
+#[allow(dead_code)] // The browser binary only reads the desktop credential store.
 pub fn save_keys(dir: &Path, keys: &Keys) -> Result<()> {
     replace(
         dir.join("keys.dpapi"),
