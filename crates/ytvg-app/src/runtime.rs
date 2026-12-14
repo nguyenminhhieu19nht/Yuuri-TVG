@@ -138,12 +138,18 @@ struct App {
     writes: mpsc::Sender<Write>,
     history: VecDeque<Entry>,
     job: Option<jobs::Cancel>,
+    film: Option<crate::film::Worker>,
+    crops: mpsc::SyncSender<crate::film::Crop>,
+    scan: Option<Arc<crate::package::Scan>>,
     demo_busy: bool,
     demo_until: Option<std::time::Instant>,
 }
 impl App {
     fn start_job(&mut self, job: Job) -> Result<()> {
         ensure!(self.job.is_none(), "Busy");
+        let cancellable = !matches!(job, Job::ApplyPatch { .. });
+        self.hub
+            .send(json!({"event":"job","busy":true,"cancellable":cancellable}));
         self.job = Some(jobs::start(
             job,
             self.dir.clone(),
@@ -151,7 +157,6 @@ impl App {
             self.keys.clone(),
             self.events.clone(),
         ));
-        self.hub.send(json!({"event":"job","busy":true}));
         Ok(())
     }
     fn state(&self) {
@@ -175,7 +180,7 @@ impl App {
         let mut cfg = self.cfg.clone();
         if self.window.is_none()
             && cfg.regions.is_empty()
-            && !matches!(cfg.engine.as_str(), "stream" | "luna")
+            && !matches!(cfg.engine.as_str(), "stream" | "luna" | "live")
         {
             cfg.regions.push(ytvg_ocr::desktop());
         }
@@ -236,6 +241,8 @@ impl App {
                 self.update(startup);
             }
             Command::Keys { provider, keys } => {
+                self.film = None;
+                self.hub.send(json!({"event":"film_reset"}));
                 let keys: Vec<_> = keys
                     .into_iter()
                     .map(|k| k.trim().to_string())
@@ -276,6 +283,50 @@ impl App {
                     }));
                 });
             }
+            Command::FilmStop => self.film = None,
+            Command::FilmCrop {
+                id,
+                width,
+                height,
+                pixels,
+            } => {
+                if self
+                    .crops
+                    .try_send(crate::film::Crop {
+                        id,
+                        width,
+                        height,
+                        pixels,
+                        source: self.cfg.source.clone(),
+                    })
+                    .is_err()
+                {
+                    self.hub
+                        .send(json!({"event":"film_crop","id":id,"error":"OCR busy"}));
+                }
+            }
+            Command::FilmExport { srt } => self.start_job(Job::FilmExport(srt))?,
+            Command::FilmBatch {
+                session,
+                batch,
+                lines,
+            } => {
+                let result = (|| -> Result<()> {
+                    if self.film.as_ref().is_none_or(|w| w.session != session) {
+                        self.film = Some(crate::film::Worker::start(
+                            session,
+                            self.dir.clone(),
+                            self.cfg.clone(),
+                            self.keys.clone(),
+                            self.events.clone(),
+                        )?);
+                    }
+                    self.film.as_ref().unwrap().push(batch, lines)
+                })();
+                if let Err(e) = result {
+                    self.hub.send(json!({"event":"film","session":session,"batch":batch,"error":e.to_string()}));
+                }
+            }
             Command::LaunchLuna => {
                 let tx = self.events.clone();
                 thread::spawn(move || {
@@ -285,12 +336,19 @@ impl App {
                 });
             }
             Command::Translate { text } => self.start_job(Job::Text(text))?,
-            Command::Localize => self.start_job(Job::File)?,
+            Command::Localize { mode } => self.start_job(Job::File { mode })?,
+            Command::LocalizeFolder { mode } => self.start_job(Job::Folder { mode })?,
+            Command::BuildPatch { ids } => self.start_job(Job::Build {
+                scan: self.scan.clone().context("Scan first")?,
+                ids,
+            })?,
+            Command::ApplyPatch => self.start_job(Job::ApplyPatch { restore: false })?,
+            Command::RestorePatch => self.start_job(Job::ApplyPatch { restore: true })?,
             Command::Export => {
                 self.start_job(Job::Export(serde_json::to_vec_pretty(&self.history)?))?
             }
             Command::CancelJob => {
-                if let Some(cancel) = self.job.take() {
+                if let Some(cancel) = self.job.as_mut().and_then(|j| j.sender.take()) {
                     let _ = cancel.send(());
                 }
             }
@@ -348,8 +406,23 @@ impl App {
             Command::Shortcut => {
                 let _ = self.writes.send(Write::Shortcut);
             }
-            Command::Hide => hide(self.hwnd),
-            Command::Quit => return Ok(false),
+            Command::Hide => {
+                self.hub.send(json!({"event":"hidden"}));
+                hide(self.hwnd)
+            }
+            Command::Quit => {
+                ensure!(
+                    !self.job.as_ref().is_some_and(|j| j.installing),
+                    "{}",
+                    select(
+                        &self.cfg.language,
+                        "Finish installation first",
+                        "Chờ cài đặt hoặc khôi phục xong rồi thoát",
+                        "请等待安装或恢复完成"
+                    )
+                );
+                return Ok(false);
+            }
             Command::History => self.page("history"),
             Command::ClearHistory => {
                 self.history.clear();
@@ -384,10 +457,14 @@ impl App {
                 }
             }
             Event::Notice(msg) => self.hub.status(msg),
+            Event::Film(msg) => self.hub.send(msg),
+            Event::LiveStats(epoch, ocr, ms, skipped) if epoch == self.epoch => self
+                .hub
+                .send(json!({"event":"live_stats","ocr":ocr,"ms":ms,"skipped":skipped})),
             Event::Done(msg, entry) => {
                 self.job = None;
                 self.hub
-                    .send(json!({"event":"job","busy":false,"entry":entry}));
+                    .send(json!({"event":"job","busy":false,"cancellable":false,"entry":entry,"message":msg}));
                 if let Some(entry) = entry {
                     self.history.push_front(entry);
                     self.history.truncate(200);
@@ -395,6 +472,15 @@ impl App {
                 }
                 self.hub.status(msg);
             }
+            Event::Scan(scan) => {
+                self.hub
+                    .send(json!({"event":"scan","report":scan.as_ref()}));
+                self.scan = Some(scan);
+            }
+            Event::Progress(done, total, path) => self
+                .hub
+                .send(json!({"event":"progress","done":done,"total":total,"path":path})),
+            Event::Review(rows) => self.hub.send(json!({"event":"review","rows":rows})),
             Event::Bridge(epoch, msg) if epoch == self.epoch => {
                 self.hub.send(json!({"event":"bridge","message":msg}))
             }
@@ -430,6 +516,7 @@ impl App {
                 outcome?;
             }
             Event::Frame(epoch, blocks, entries, subtitle) if epoch == self.epoch => {
+                let update_history = !entries.is_empty();
                 for entry in entries {
                     if self
                         .history
@@ -449,7 +536,7 @@ impl App {
                 } else {
                     self.overlay.hide();
                 }
-                if unsafe { IsWindowVisible(self.hwnd).as_bool() } {
+                if update_history && unsafe { IsWindowVisible(self.hwnd).as_bool() } {
                     self.state();
                 }
             }
@@ -489,6 +576,9 @@ pub fn run(cfg: Config, dir: PathBuf, portable: bool) -> Result<()> {
         writes,
         history: VecDeque::new(),
         job: None,
+        film: None,
+        crops: crate::film::crop_worker(events.clone()),
+        scan: None,
         demo_busy: false,
         demo_until: None,
     };
@@ -528,6 +618,7 @@ pub fn run(cfg: Config, dir: PathBuf, portable: bool) -> Result<()> {
         'pump: while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
             if msg.hwnd == hwnd {
                 match msg.message {
+                    WM_CLOSE => app.hub.send(json!({"event":"hidden"})),
                     WM_TIMER
                         if app
                             .demo_until
@@ -588,26 +679,85 @@ pub fn run(cfg: Config, dir: PathBuf, portable: bool) -> Result<()> {
 }
 
 /// Exercise the embedded UI with synthetic state. Do not start a capture session or read user settings.
-pub fn smoke() -> Result<()> {
+pub fn smoke(film: bool) -> Result<()> {
     let hwnd = make_window(true)?.context("Smoke window in use")?;
     let (commands, rx) = mpsc::channel();
     let hub = Hub::open(hwnd, commands)?;
     let cfg = Config {
         language: "vi".into(),
+        source: "en".into(),
+        provider: "opus".into(),
         ..Default::default()
     };
     hub.send(json!({"event":"state","config":cfg,"running":false,"portable":false,"key_counts":{},"providers":ytvg_llm::providers(),"window":"","history":[]}));
-    hub.send(json!({"event":"smoke"}));
+    let (events, results) = mpsc::channel();
+    let crops = crate::film::crop_worker(events.clone());
+    let mut worker = None;
+    if film {
+        hub.send(json!({"event":"smoke_movie","bytes":include_bytes!("../../../scripts/fixture.webm").as_slice()}));
+    } else {
+        hub.send(json!({"event":"smoke"}));
+    }
     let start = std::time::Instant::now();
     let mut success = false;
     unsafe {
         SetTimer(Some(hwnd), 1, 32, None);
         let mut msg = MSG::default();
-        while start.elapsed().as_secs() < 8 && GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+        while start.elapsed().as_secs() < if film { 55 } else { 8 }
+            && GetMessageW(&mut msg, None, 0, 0).0 > 0
+        {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
-            if rx.try_iter().any(|cmd| matches!(cmd, Command::SmokePassed)) {
-                success = true;
+            for cmd in rx.try_iter() {
+                match cmd {
+                    Command::SmokePassed if !film => success = true,
+                    Command::FilmCrop {
+                        id,
+                        width,
+                        height,
+                        pixels,
+                    } if film => crops.send(crate::film::Crop {
+                        id,
+                        width,
+                        height,
+                        pixels,
+                        source: "en".into(),
+                    })?,
+                    Command::FilmBatch {
+                        session,
+                        batch,
+                        lines,
+                    } if film => {
+                        ensure!(
+                            lines
+                                .iter()
+                                .all(|s| s.to_uppercase().contains("HELLO WORLD")),
+                            "Synthetic video OCR mismatch"
+                        );
+                        let w = crate::film::Worker::start(
+                            session,
+                            std::env::temp_dir(),
+                            cfg.clone(),
+                            Keys::new(),
+                            events.clone(),
+                        )?;
+                        w.push(batch, lines)?;
+                        worker = Some(w);
+                    }
+                    Command::FilmExport { srt } if film && worker.is_some() => {
+                        success =
+                            srt.contains("00:00:00,000 -->") && srt.to_lowercase().contains("chào");
+                    }
+                    _ => {}
+                }
+            }
+            for event in results.try_iter() {
+                if let Event::Film(data) = event {
+                    ensure!(data["error"].is_null(), "{}", data["error"]);
+                    hub.send(data);
+                }
+            }
+            if success {
                 break;
             }
         }

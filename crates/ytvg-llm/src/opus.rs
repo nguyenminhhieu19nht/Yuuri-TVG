@@ -26,9 +26,9 @@ impl Worker {
             .context("OPUS Python runtime missing")?;
         Ok(Self(child))
     }
-    pub fn translate(&mut self, lines: &[&str]) -> Result<Vec<String>> {
+    pub fn translate(&mut self, lines: &[&str], fast: bool) -> Result<Vec<String>> {
         let input = self.0.stdin.as_mut().context("Missing worker input")?;
-        serde_json::to_writer(&mut *input, lines)?;
+        serde_json::to_writer(&mut *input, &(lines, fast))?;
         input.write_all(b"\n")?;
         input.flush()?;
         let mut reply = String::new();

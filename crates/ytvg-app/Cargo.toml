@@ -11,6 +11,9 @@ path = "src/main.rs"
 [dependencies]
 ytvg-core.workspace = true
 serde_json.workspace = true
+serde.workspace = true
+sha2 = "0.11"
+tempfile = "3"
 ytvg-ocr = {path="../ytvg-ocr"}
 ytvg-llm = {path="../ytvg-llm"}
 ytvg-overlay = {path="../ytvg-overlay"}

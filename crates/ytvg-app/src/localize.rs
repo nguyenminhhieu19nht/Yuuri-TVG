@@ -7,7 +7,79 @@ use ytvg_core::{Config, Keys};
 use ytvg_llm::Router;
 
 pub fn supported_extensions() -> &'static str {
-    "*.json;*.csv;*.tsv;*.txt;*.srt;*.vtt;*.ass;*.ssa"
+    "*.json;*.csv;*.tsv;*.txt;*.po;*.srt;*.vtt;*.ass;*.ssa"
+}
+
+pub const MAX_TEXT_FILE_BYTES: u64 = 16 * 1024 * 1024;
+pub const IGNORED_DIRS: &[&str] = &[
+    ".git",
+    "node_modules",
+    "build",
+    "cache",
+    "caches",
+    "logs",
+    "screenshots",
+    "saves",
+    "save",
+    "saved",
+    "userconfig",
+    "userdata",
+    "backups",
+    "backup",
+];
+
+pub fn supported_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|ext| {
+            matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "json" | "csv" | "tsv" | "txt" | "po" | "srt" | "vtt" | "ass" | "ssa"
+            )
+        })
+}
+
+fn parse(path: &Path, mode: &str) -> Result<(String, Vec<Span>, String)> {
+    ensure!(supported_file(path), "Expected {}", supported_extensions());
+    let ext = path
+        .extension()
+        .unwrap()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let matches = match mode {
+        "auto" => true,
+        "rpg" | "dictionary" => ext == "json",
+        "subtitles" => matches!(ext.as_str(), "srt" | "vtt" | "ass" | "ssa"),
+        "tables" => matches!(ext.as_str(), "csv" | "tsv" | "po"),
+        "text" => matches!(ext.as_str(), "txt" | "po"),
+        _ => false,
+    };
+    ensure!(matches, "File does not match scan mode: {mode}");
+    ensure!(
+        fs::metadata(path)?.len() <= MAX_TEXT_FILE_BYTES,
+        "16 MiB limit"
+    );
+    let source = fs::read_to_string(path).context("UTF-8")?;
+    ensure!(!source.contains('\0'), "Invalid UTF-8 text (NUL)");
+    let spans = match ext.as_str() {
+        "json" => dictionary(&source, mode == "rpg")?,
+        "csv" | "tsv" => table(&source, if ext == "csv" { ',' } else { '\t' })?,
+        "txt" => plain_text(&source),
+        "po" => po_strings(&source)?,
+        "srt" | "vtt" => subtitles(&source, ext == "vtt")?,
+        "ass" | "ssa" => ass_subtitles(&source)?,
+        _ => unreachable!(),
+    };
+    Ok((source, spans, ext))
+}
+
+pub fn inspect(path: &Path, mode: &str) -> Result<(String, usize, String)> {
+    let (source, spans, _) = parse(path, mode)?;
+    let preview = spans
+        .first()
+        .map(|v| v.original.chars().take(120).collect())
+        .unwrap_or_default();
+    Ok((source, spans.len(), preview))
 }
 
 pub async fn translate_file(
@@ -17,55 +89,84 @@ pub async fn translate_file(
     keys: &Keys,
     router: &mut Router,
 ) -> Result<usize> {
-    translate_with(input, output, async |texts| {
+    Ok(
+        translate_file_mode(input, output, "auto", cfg, keys, router)
+            .await?
+            .count,
+    )
+}
+
+#[derive(Default, serde::Serialize)]
+pub struct Review {
+    pub count: usize,
+    unchanged: usize,
+    longer: usize,
+    samples: Vec<(String, String)>,
+}
+
+impl Review {
+    fn record(&mut self, source: &str, target: &str) {
+        self.count += 1;
+        let long = target.chars().count() > source.chars().count() * 3 / 2;
+        self.unchanged += usize::from(source == target);
+        self.longer += usize::from(long);
+        if self.samples.len() < 3 && (self.samples.is_empty() || long || source == target) {
+            let clip = |s: &str| s.chars().take(160).collect::<String>();
+            self.samples.push((clip(source), clip(target)));
+        }
+    }
+}
+
+pub async fn translate_file_mode(
+    input: &Path,
+    output: &Path,
+    mode: &str,
+    cfg: &Config,
+    keys: &Keys,
+    router: &mut Router,
+) -> Result<Review> {
+    translate_with_mode(input, output, mode, async |texts| {
         router.translate(cfg, keys, texts).await
     })
     .await
 }
 
+#[cfg(test)]
 async fn translate_with(
     input: &Path,
     output: &Path,
-    mut translate: impl AsyncFnMut(&[String]) -> Result<Vec<String>>,
+    translate: impl AsyncFnMut(&[String]) -> Result<Vec<String>>,
 ) -> Result<usize> {
+    Ok(translate_with_mode(input, output, "auto", translate)
+        .await?
+        .count)
+}
+
+async fn translate_with_mode(
+    input: &Path,
+    output: &Path,
+    mode: &str,
+    mut translate: impl AsyncFnMut(&[String]) -> Result<Vec<String>>,
+) -> Result<Review> {
     let input = input.to_owned();
     let output = output.to_owned();
+    let mode = mode.to_owned();
     let (source, spans, ext, output) = tokio::task::spawn_blocking(move || -> Result<_> {
         ensure!(
             !output.try_exists()?,
             "Output already exists: {}",
             output.display()
         );
-        let ext = input
-            .extension()
-            .and_then(|s| s.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        let source = fs::read_to_string(&input)
-            .with_context(|| format!("Cannot read UTF-8 file {}", input.display()))?;
-        ensure!(
-            !source.contains('\0'),
-            "Expected UTF-8 text without NUL bytes"
-        );
-        let spans = match ext.as_str() {
-            "json" => dictionary(&source)?,
-            "csv" | "tsv" => table(&source, if ext == "csv" { ',' } else { '\t' })?,
-            "txt" => plain_text(&source),
-            "srt" | "vtt" => subtitles(&source, ext == "vtt")?,
-            "ass" | "ssa" => ass_subtitles(&source)?,
-            _ => bail!(
-                "Expected an exported file matching {}",
-                supported_extensions()
-            ),
-        };
+        let (source, spans, ext) = parse(&input, &mode)?;
         Ok((source, spans, ext, output))
     })
     .await??;
 
     let mut result = String::with_capacity(source.len());
     let mut cursor = 0;
-    let mut count = 0;
+    let mut review = Review::default();
     for batch in spans.chunks(16) {
+        let count = review.count;
         let texts: Vec<_> = batch.iter().map(|span| span.masked.clone()).collect();
         let replies = translate(&texts).await?;
         ensure!(
@@ -73,17 +174,23 @@ async fn translate_with(
             "Translation batch length mismatch after {count} strings"
         );
         for (span, reply) in batch.iter().zip(replies) {
-            count += 1;
+            let count = review.count + 1;
             let text = span
                 .restore(&reply)
                 .with_context(|| format!("Invalid translation for string {count}"))?;
+            review.record(&span.original, &text);
             result.push_str(&source[cursor..span.range.start]);
             let raw = &source[span.range.clone()];
-            if text == span.original {
+            if text == span.original && ext != "po" {
                 result.push_str(raw);
             } else {
                 match ext.as_str() {
                     "json" => result.push_str(&serde_json::to_string(&text)?),
+                    "po" => {
+                        result.push('"');
+                        result.push_str(&po_escape(&text));
+                        result.push('"');
+                    }
                     "csv" | "tsv" => {
                         let delimiter = if ext == "csv" { ',' } else { '\t' };
                         if raw.starts_with('"') || text.contains([delimiter, '"', '\r', '\n']) {
@@ -117,7 +224,7 @@ async fn translate_with(
         Ok(())
     })
     .await??;
-    Ok(count)
+    Ok(review)
 }
 
 // Common game format fields, printf, rich text, entities, RPG escapes and line breaks.
@@ -195,10 +302,15 @@ impl Span {
     }
 }
 
-fn dictionary(source: &str) -> Result<Vec<Span>> {
+fn dictionary(source: &str, force_events: bool) -> Result<Vec<Span>> {
     let body = source.strip_prefix('\u{feff}').unwrap_or(source);
     let root: Value = serde_json::from_str(body)?;
-    let mode = if event_data(&root) {
+    let events = event_data(&root);
+    ensure!(
+        !force_events || events,
+        "Expected an RPG Maker event export"
+    );
+    let mode = if events {
         JsonMode::Events
     } else if root.is_object()
         || root
@@ -310,6 +422,150 @@ fn plain_text(source: &str) -> Vec<Span> {
         Span::collect(&mut spans, start..start + line.len(), line.to_owned());
     }
     spans
+}
+
+fn po_decode(value: &str) -> Result<String> {
+    let value = value.trim();
+    ensure!(
+        value.len() >= 2 && value.starts_with('"') && value.ends_with('"'),
+        "Invalid PO string"
+    );
+    let mut out = String::new();
+    let mut chars = value[1..value.len() - 1].chars();
+    while let Some(ch) = chars.next() {
+        if ch != '\\' {
+            ensure!(ch != '"', "Unescaped PO quote");
+            out.push(ch);
+            continue;
+        }
+        let escaped = chars.next().context("Incomplete PO escape")?;
+        out.push(match escaped {
+            'a' => '\x07',
+            'b' => '\x08',
+            'f' => '\x0c',
+            'n' => '\n',
+            'r' => '\r',
+            't' => '\t',
+            'v' => '\x0b',
+            '\\' => '\\',
+            '"' => '"',
+            other => bail!("Unsupported PO escape \\{other}"),
+        });
+    }
+    Ok(out)
+}
+
+fn po_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\x07' => out.push_str("\\a"),
+            '\x08' => out.push_str("\\b"),
+            '\x0c' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\x0b' => out.push_str("\\v"),
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn po_strings(source: &str) -> Result<Vec<Span>> {
+    let line_re = Regex::new(r"[^\r\n]*(?:\r\n?|\n|$)")?;
+    let mut spans = Vec::new();
+    let mut entry = Vec::new();
+    for line in line_re.find_iter(source) {
+        let raw = line.as_str().trim_end_matches(['\r', '\n']);
+        if raw.trim().is_empty() {
+            po_entry(source, &entry, &mut spans)?;
+            entry.clear();
+        } else {
+            entry.push((line.start(), raw));
+        }
+    }
+    po_entry(source, &entry, &mut spans)?;
+    Ok(spans)
+}
+
+fn po_entry(source: &str, lines: &[(usize, &str)], spans: &mut Vec<Span>) -> Result<()> {
+    let mut active: Option<&str> = None;
+    let mut msgid = String::new();
+    let mut msgstr = String::new();
+    let mut msgstr_range = None;
+    let mut has_msgid = false;
+    let mut has_msgstr = false;
+    let mut plural = false;
+    for &(start, line) in lines {
+        let trimmed = line.trim_start_matches('\u{feff}').trim_start();
+        if trimmed
+            .strip_prefix("#,")
+            .is_some_and(|flags| flags.split(',').any(|s| s.trim() == "fuzzy"))
+        {
+            return Ok(());
+        }
+        let directives = ["msgid_plural", "msgid", "msgstr[", "msgstr", "msgctxt"];
+        if let Some(directive) = directives.iter().find(|d| trimmed.starts_with(**d)) {
+            let rest = trimmed[directive.len()..].trim_start();
+            if *directive == "msgid_plural" || directive.starts_with("msgstr[") {
+                plural = true;
+                active = None;
+                continue;
+            }
+            let is_id = *directive == "msgid";
+            if *directive == "msgctxt" {
+                active = None;
+                continue;
+            }
+            let decoded = po_decode(rest)?;
+            if is_id {
+                ensure!(
+                    !has_msgid && !has_msgstr,
+                    "Separate PO entries with a blank line"
+                );
+                has_msgid = true;
+                msgid.push_str(&decoded);
+                active = Some("msgid");
+            } else {
+                ensure!(has_msgid && !has_msgstr, "Unexpected PO msgstr");
+                has_msgstr = true;
+                msgstr.push_str(&decoded);
+                let leading = line.len() - trimmed.len();
+                let quote_start =
+                    start + leading + line[leading..].find('"').context("PO string")?;
+                let quote_end = start + line.trim_end().len();
+                msgstr_range = Some(quote_start..quote_end);
+                active = Some("msgstr");
+            }
+        } else if trimmed.starts_with('"') {
+            let decoded = po_decode(trimmed)?;
+            match active {
+                Some("msgid") => msgid.push_str(&decoded),
+                Some("msgstr") => {
+                    msgstr.push_str(&decoded);
+                    if let Some(range) = &mut msgstr_range {
+                        range.end = start + line.trim_end().len();
+                    }
+                }
+                _ => {}
+            }
+        } else {
+            active = None;
+        }
+    }
+    if !has_msgid || !has_msgstr || plural || msgid.is_empty() || !msgstr.is_empty() {
+        return Ok(());
+    }
+    let range = msgstr_range.context("Empty PO msgstr must be a single quoted string")?;
+    ensure!(
+        source[range.clone()].starts_with('"') && source[range.clone()].ends_with('"'),
+        "Invalid msgstr span"
+    );
+    Span::collect(spans, range, msgid);
+    Ok(())
 }
 
 // Keep cell ranges, including quotes. Quoted fields may contain newlines,
@@ -588,7 +844,7 @@ mod tests {
                 .replace("Bye", "Tạm biệt")
         );
         assert!(
-            dictionary(r#"{"events":[null],"note":"Hello"}"#)
+            dictionary(r#"{"events":[null],"note":"Hello"}"#, false)
                 .unwrap()
                 .is_empty()
         );
@@ -763,10 +1019,10 @@ mod tests {
 
     #[test]
     fn invalid_documents_are_rejected() {
-        assert!(dictionary("[]").is_err());
-        assert!(dictionary("{bad}").is_err());
-        assert!(dictionary(r#"{"id":"a","id":"b"}"#).is_err());
-        assert!(dictionary(r#"[null,{"file":"Hello"}]"#).is_err());
+        assert!(dictionary("[]", false).is_err());
+        assert!(dictionary("{bad}", false).is_err());
+        assert!(dictionary(r#"{"id":"a","id":"b"}"#, false).is_err());
+        assert!(dictionary(r#"[null,{"file":"Hello"}]"#, false).is_err());
         for bad in [
             "key,id\nA,B",
             "text,source\nA,B",
@@ -780,5 +1036,33 @@ mod tests {
         assert!(ass_subtitles("[Events]\nFormat: Start,End,Text\nDialogue: 0,Hello").is_err());
         assert!(subtitles("WEBVTT\n\ninvalid", true).is_err());
         assert!(subtitles("1\nHello", false).is_err());
+    }
+
+    #[tokio::test]
+    async fn review_counts_unicode_and_restored_placeholders() {
+        let files = Fixture::new("menu.txt", "Hello {0}\nBye\nOK");
+        let report = translate_with_mode(&files.input, &files.output, "text", async |lines| {
+            Ok(lines
+                .iter()
+                .map(|s| s.replace("Hello", "Chào").replace("Bye", "Tạm biệt"))
+                .collect())
+        })
+        .await
+        .unwrap();
+        assert_eq!((report.count, report.longer, report.unchanged), (3, 1, 1));
+        assert_eq!(report.samples[0].1, "Chào {0}");
+    }
+
+    #[tokio::test]
+    async fn po_fills_empty_singular_only() {
+        let input = "\u{feff}msgid \"\"\r\n\"Hello \"\r\n\"{name}\"\r\nmsgstr \"\"\r\n\r\nmsgid \"Bye\"\nmsgstr \"Existing\"\n\n#, fuzzy\nmsgid \"Bye\"\nmsgstr \"\"\n\nmsgid \"One\"\nmsgid_plural \"Many\"\nmsgstr[0] \"\"";
+        Fixture::new("menu.po", input)
+            .check(
+                1,
+                &input.replacen("msgstr \"\"", "msgstr \"Xin chào {name}\"", 1),
+            )
+            .await;
+        assert!(po_decode("\"").is_err());
+        assert!(po_strings("msgid \"x\"\nmsgstr \"\"\nmsgid \"y\"\nmsgstr \"\"").is_err());
     }
 }

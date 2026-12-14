@@ -20,6 +20,9 @@ with TemporaryDirectory() as folder:
     if '--opus' in sys.argv:
         cfg = {'provider':'opus','source':'en','target':'vi'}
         shutil.copytree(root/'dist/engine',temp/'engine')
+        smoke=subprocess.run([exe,'--smoke-film'],capture_output=True,timeout=75)
+        assert smoke.returncode==0,smoke.stderr
+        print('WebView2 video -> crop -> Windows OCR -> OPUS -> SRT passed')
     (settings/'config.json').write_text(json.dumps(cfg), encoding='utf8')
     reply=subprocess.run([exe,'--portable','--translate-file',source,result],capture_output=True,timeout=60)
     assert reply.returncode==0,reply.stderr
@@ -32,3 +35,7 @@ with TemporaryDirectory() as folder:
     elif '--google' not in sys.argv:
         assert actual==translation
     print('WebView2 and SRT passed:',ascii(actual))
+    if '--bench' in sys.argv and '--opus' in sys.argv:
+        result=subprocess.run([exe,'--bench-film'],capture_output=True,timeout=120)
+        assert result.returncode==0,result.stderr
+        print(result.stdout.decode())

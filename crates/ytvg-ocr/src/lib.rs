@@ -13,6 +13,45 @@ use change::{Gate, Signature};
 use std::time::Instant;
 use ytvg_core::{Config, Rect, TextBlock};
 
+pub fn sample_caption(line: &str, cfg: &Config) -> Result<String> {
+    let frame = Frame::sample(
+        Rect {
+            x: 0,
+            y: 0,
+            w: 960,
+            h: 120,
+        },
+        line,
+        30,
+        44,
+        255,
+        12,
+    )?;
+    let pixels = frame
+        .bytes()
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|p| 255 - p[0])
+        .collect::<Vec<_>>();
+    movie_crop(960, 120, &STANDARD.encode(pixels), &cfg.source)
+}
+
+/// Read only a user-selected movie crop, never a desktop capture.
+pub fn movie_crop(width: i32, height: i32, data: &str, source: &str) -> Result<String> {
+    anyhow::ensure!(data.len() <= 900_000, "Crop too large");
+    let frame = Frame::gray(width, height, &STANDARD.decode(data)?)?;
+    let cfg = Config {
+        source: source.into(),
+        ..Default::default()
+    };
+    Ok(recognize::recognize(&frame, &cfg)?
+        .into_iter()
+        .map(|b| b.text)
+        .collect::<Vec<_>>()
+        .join(" "))
+}
+
 /// Keep one scanner per region. The first frame and geometry changes are
 /// delivered immediately. Subsequent changes honor the configured debounce.
 #[derive(Default)]
@@ -47,7 +86,10 @@ impl Scanner {
         self.scan_frame(Frame::capture(rect)?, cfg)
     }
 
-    fn scan_frame(&mut self, frame: Frame, cfg: &Config) -> Result<Option<Vec<TextBlock>>> {
+    fn scan_frame(&mut self, mut frame: Frame, cfg: &Config) -> Result<Option<Vec<TextBlock>>> {
+        if cfg.engine == "live" {
+            frame.subtitle_mask(&cfg.live_filter);
+        }
         let Some(blocks) =
             self.process(frame, cfg, false, |frame| recognize::recognize(frame, cfg))?
         else {
@@ -189,6 +231,27 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(2));
         assert!(scanner.scan_frame(blank()?, &cfg)?.is_none());
         assert_eq!(scanner.scan_frame(blank()?, &cfg)?, Some(vec![]));
+        Ok(())
+    }
+
+    #[test]
+    fn subtitle_filter_ignores_dark_scene_change() -> Result<()> {
+        let mut s = Scanner::new();
+        let cfg = Config {
+            engine: "live".into(),
+            live_filter: "white".into(),
+            source: "en".into(),
+            debounce_ms: 0,
+            ..Default::default()
+        };
+        let frame = |paper| Frame::sample(REGION, "HELLO WORLD", 20, 50, 255, paper);
+        assert_eq!(
+            s.scan_frame(frame(10)?, &cfg)?.unwrap()[0]
+                .text
+                .to_uppercase(),
+            "HELLO WORLD"
+        );
+        assert!(s.scan_frame(frame(60)?, &cfg)?.is_none());
         Ok(())
     }
 

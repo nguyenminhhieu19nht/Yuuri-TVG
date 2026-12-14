@@ -1,8 +1,11 @@
 #![windows_subsystem = "windows"]
 mod audio;
+mod film;
 mod jobs;
+mod live;
 mod localize;
 mod luna;
+mod package;
 mod pipeline;
 mod runtime;
 mod shell;
@@ -21,7 +24,13 @@ fn main() {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
     if let Err(e) = run() {
-        if std::env::args_os().any(|a| a == "--smoke" || a == "--translate-file" || a == "--demo") {
+        if std::env::args_os().any(|a| {
+            a == "--smoke"
+                || a == "--translate-file"
+                || a == "--demo"
+                || a == "--bench-film"
+                || a == "--smoke-film"
+        }) {
             eprintln!("{e:#}");
             std::process::exit(1);
         }
@@ -42,6 +51,11 @@ fn run() -> Result<()> {
     }
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let flag = |name: &str| args.iter().any(|a| a == name);
+    if flag("--bench-film") {
+        return std::thread::spawn(film::benchmark)
+            .join()
+            .map_err(|_| anyhow::anyhow!("Benchmark failed"))?;
+    }
     if flag("--demo") {
         let (block, ms) = std::thread::spawn(jobs::demo)
             .join()
@@ -52,8 +66,8 @@ fn run() -> Result<()> {
         println!("Windows OCR → OPUS → DirectWrite: {} ({ms} ms)", block.text);
         return Ok(());
     }
-    if flag("--smoke") {
-        return runtime::smoke();
+    if flag("--smoke") || flag("--smoke-film") {
+        return runtime::smoke(flag("--smoke-film"));
     }
     let portable = flag("--portable");
     let dir = storage::dir(portable)?;

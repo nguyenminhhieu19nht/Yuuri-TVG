@@ -51,9 +51,10 @@ def unique(pairs):
 
 def main():
     parser = Sources()
-    for name in ('hub.html', 'settings.html'):
+    for name in ('hub.html', 'settings.html', 'film.html'):
         parser.feed((ROOT / 'ui' / name).read_text(encoding='utf-8'))
-    parser.feed('<script>' + (ROOT / 'ui' / 'studio.js').read_text(encoding='utf-8') + '</script>')
+    for name in ('studio.js','help.js','film.js'):
+        parser.feed('<script>' + (ROOT / 'ui' / name).read_text(encoding='utf-8') + '</script>')
     parser.close()
     errors = []
     if not parser.keys:

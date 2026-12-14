@@ -36,12 +36,23 @@ impl Renderer {
             name => name,
         };
         let size = cfg.font_size.clamp(1, 512);
+        let weight = match cfg.font_weight {
+            400 => DWRITE_FONT_WEIGHT_NORMAL,
+            500 => DWRITE_FONT_WEIGHT_MEDIUM,
+            700 => DWRITE_FONT_WEIGHT_BOLD,
+            _ => DWRITE_FONT_WEIGHT_SEMI_BOLD,
+        };
+        let style = if cfg.font_italic {
+            DWRITE_FONT_STYLE_ITALIC
+        } else {
+            DWRITE_FONT_STYLE_NORMAL
+        };
         unsafe {
             let format = self.write.CreateTextFormat(
                 &HSTRING::from(family),
                 None,
-                DWRITE_FONT_WEIGHT_SEMI_BOLD,
-                DWRITE_FONT_STYLE_NORMAL,
+                weight,
+                style,
                 DWRITE_FONT_STRETCH_NORMAL,
                 size as f32,
                 w!(""),
@@ -53,6 +64,7 @@ impl Renderer {
                 format,
                 size,
                 write: self.write.clone(),
+                config: cfg.clone(),
             })
         }
     }
@@ -98,12 +110,32 @@ impl Renderer {
                     right: left + item.rect.w as f32,
                     bottom: top + item.rect.h as f32,
                 };
-                brush.SetColor(&color(item.bg));
+                brush.SetColor(&color_alpha(item.bg, item.bg_alpha));
                 target.FillRectangle(&background, &brush);
             }
             for item in items {
                 let left = (item.rect.x - frame.x) as f32;
                 let top = (item.rect.y - frame.y) as f32;
+                if item.outline_width > 0 {
+                    brush.SetColor(&color(item.outline));
+                    let edge = item.outline_width as f32;
+                    for y in -1..=1 {
+                        for x in -1..=1 {
+                            if x == 0 && y == 0 {
+                                continue;
+                            }
+                            target.DrawTextLayout(
+                                Vector2 {
+                                    X: left + item.pad as f32 + x as f32 * edge,
+                                    Y: top + item.pad as f32 + y as f32 * edge,
+                                },
+                                &item.layout,
+                                &brush,
+                                D2D1_DRAW_TEXT_OPTIONS_CLIP,
+                            );
+                        }
+                    }
+                }
                 brush.SetColor(&color(item.fg));
                 target.DrawTextLayout(
                     Vector2 {
@@ -122,12 +154,16 @@ impl Renderer {
 }
 
 fn color(rgb: u32) -> D2D1_COLOR_F {
+    color_alpha(rgb, 100)
+}
+
+fn color_alpha(rgb: u32, alpha: u8) -> D2D1_COLOR_F {
     let [_, r, g, b] = rgb.to_be_bytes();
     D2D1_COLOR_F {
         r: r as f32 / 255.,
         g: g as f32 / 255.,
         b: b as f32 / 255.,
-        a: 1.,
+        a: alpha.min(100) as f32 / 100.,
     }
 }
 
@@ -170,6 +206,7 @@ pub(super) struct Font {
     format: IDWriteTextFormat,
     size: u32,
     write: IDWriteFactory,
+    config: Config,
 }
 
 pub(super) struct Label {
@@ -177,6 +214,9 @@ pub(super) struct Label {
     layout: IDWriteTextLayout,
     fg: u32,
     bg: u32,
+    bg_alpha: u8,
+    outline: u32,
+    outline_width: u8,
     pad: i32,
 }
 
@@ -221,11 +261,39 @@ impl Font {
     pub fn inplace(&self, block: &TextBlock, rect: Rect) -> Result<Label> {
         let pad = (rect.w.min(rect.h) / 12).min(3);
         let (layout, _) = self.fit(block.text.trim(), rect.w - 2 * pad, rect.h - 2 * pad)?;
+        unsafe {
+            layout.SetTextAlignment(match self.config.inplace_align.as_str() {
+                "left" => DWRITE_TEXT_ALIGNMENT_LEADING,
+                "right" => DWRITE_TEXT_ALIGNMENT_TRAILING,
+                _ => DWRITE_TEXT_ALIGNMENT_CENTER,
+            })?;
+        }
+        let bg = if self.config.inplace_background_mode == "solid" {
+            self.config.inplace_background_color
+        } else {
+            block.bg_color
+        };
+        let fg = match self.config.inplace_color_mode.as_str() {
+            "light" => 0xffffff,
+            "dark" => 0x111318,
+            "custom" => self.config.inplace_text_color,
+            _ => readable_ink(block.fg_color, bg),
+        };
         Ok(Label {
             rect,
             layout,
-            fg: readable_ink(block.fg_color, block.bg_color),
-            bg: block.bg_color,
+            fg,
+            bg,
+            bg_alpha: match self.config.inplace_background_mode.as_str() {
+                "transparent" => 0,
+                _ => self.config.inplace_background_opacity,
+            },
+            outline: self.config.outline_color,
+            outline_width: if self.config.text_outline {
+                self.config.outline_width
+            } else {
+                0
+            },
             pad,
         })
     }
@@ -240,6 +308,9 @@ impl Font {
         free: impl Fn(Rect) -> bool,
     ) -> Result<Label> {
         let mut best = self.inplace(block, rect)?;
+        if !self.config.inplace_expand {
+            return Ok(best);
+        }
         let goal = self.size.min(16) as f32;
         let mut fitted = best.size()?;
         if fitted >= goal {
@@ -276,21 +347,33 @@ impl Font {
         let pad = (self.size as i32 / 2)
             .clamp(4, 24)
             .min(work.w.min(work.h) / 12);
-        let width = (work.w * 4 / 5 - 2 * pad).max(1);
+        let width = (work.w * self.config.subtitle_width as i32 / 100 - 2 * pad).max(1);
         let height = (work.h / 3 - 2 * pad).max(1);
         let (layout, metrics) = self.fit(text, width, height)?;
         let h = (metrics.height.ceil() as i32).clamp(1, height);
         let width = (metrics.width.ceil() as i32 + 2).clamp(1, width);
         unsafe {
+            layout.SetTextAlignment(match self.config.subtitle_align.as_str() {
+                "left" => DWRITE_TEXT_ALIGNMENT_LEADING,
+                "right" => DWRITE_TEXT_ALIGNMENT_TRAILING,
+                _ => DWRITE_TEXT_ALIGNMENT_CENTER,
+            })?;
             layout.SetMaxWidth(width as f32)?;
             layout.SetMaxHeight(h as f32)?;
         }
-        let rect = subtitle_rect(work, width + 2 * pad, h + 2 * pad, anchor);
+        let rect = subtitle_rect(work, width + 2 * pad, h + 2 * pad, anchor, &self.config);
         Ok(Label {
             rect,
             layout,
-            fg: 0xffffff,
-            bg: 0x111318,
+            fg: self.config.subtitle_color,
+            bg: self.config.subtitle_background,
+            bg_alpha: self.config.subtitle_background_opacity,
+            outline: self.config.outline_color,
+            outline_width: if self.config.text_outline {
+                self.config.outline_width
+            } else {
+                0
+            },
             pad,
         })
     }
@@ -307,14 +390,21 @@ impl Label {
 }
 
 // Keep the bottom center fixed as the subtitle grows and shrinks between frames.
-fn subtitle_rect(work: Rect, w: i32, h: i32, anchor: Option<POINT>) -> Rect {
-    let anchor = anchor.unwrap_or(POINT {
-        x: work.x + work.w / 2,
-        y: work.y + work.h - work.h / 14,
-    });
+fn subtitle_rect(work: Rect, w: i32, h: i32, anchor: Option<POINT>, config: &Config) -> Rect {
+    let (x, y) = if let Some(anchor) = anchor {
+        (anchor.x - w / 2, anchor.y - h)
+    } else {
+        let x = match config.subtitle_align.as_str() {
+            "left" => work.x + work.w / 10,
+            "right" => work.x + work.w * 9 / 10 - w,
+            _ => work.x + (work.w - w) / 2,
+        };
+        let margin = work.h * config.subtitle_margin_bottom as i32 / 100;
+        (x, work.y + work.h - margin - h)
+    };
     Rect {
-        x: (anchor.x - w / 2).clamp(work.x, work.x + work.w - w),
-        y: (anchor.y - h).clamp(work.y, work.y + work.h - h),
+        x: x.clamp(work.x, work.x + work.w - w),
+        y: y.clamp(work.y, work.y + work.h - h),
         w,
         h,
     }
@@ -529,11 +619,12 @@ mod tests {
             h: 1040,
         };
         let anchor = Some(POINT { x: -900, y: -100 });
-        let short = subtitle_rect(work, 800, 80, anchor);
-        let tall = subtitle_rect(work, 800, 200, anchor);
+        let config = Config::default();
+        let short = subtitle_rect(work, 800, 80, anchor, &config);
+        let tall = subtitle_rect(work, 800, 200, anchor, &config);
         assert_eq!(short.x, -1300);
         assert_eq!(short.y + short.h, tall.y + tall.h);
-        let clamped = subtitle_rect(work, 800, 200, Some(POINT { x: 10, y: 10 }));
+        let clamped = subtitle_rect(work, 800, 200, Some(POINT { x: 10, y: 10 }), &config);
         assert_eq!((clamped.x, clamped.y), (-800, -240));
     }
 }

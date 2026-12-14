@@ -21,7 +21,12 @@ pub enum Event {
     Selection(Result<Option<Rect>>, bool),
     Notice(String),
     Done(String, Option<Entry>),
+    Scan(Arc<crate::package::Scan>),
+    Progress(usize, usize, String),
+    Review(Vec<(std::path::PathBuf, crate::localize::Review)>),
     Timing(u64, u128),
+    LiveStats(u64, u128, u128, usize),
+    Film(serde_json::Value),
     Bridge(u64, String),
 }
 pub struct Session {
@@ -32,7 +37,7 @@ pub struct Session {
     pub stop: Arc<AtomicBool>,
 }
 impl Session {
-    fn stopped(&self) -> bool {
+    pub fn stopped(&self) -> bool {
         self.stop.load(Ordering::Acquire)
     }
     pub fn start(self, dir: PathBuf, tx: mpsc::Sender<Event>) {
@@ -48,7 +53,16 @@ impl Session {
             .enable_all()
             .build()?;
         let cfg = &self.cfg;
+        if cfg.engine == "live" {
+            return rt.block_on(crate::live::run(self, dir, tx));
+        }
         let mut router = Router::new(&dir);
+        if cfg.provider == "opus" {
+            let _ = router.prepare_live(&Config {
+                live_fast: false,
+                ..cfg.clone()
+            });
+        }
         let mut scanners: Vec<_> = (0..5).map(|_| Scanner::new()).collect();
         let mut regions = cfg.regions.clone();
         let mut layers: [Vec<TextBlock>; 5] = Default::default();
@@ -82,8 +96,9 @@ impl Session {
             if self.keys.get("groq").is_some_and(|k| !k.is_empty()) {
                 let stop = self.stop.clone();
                 let report = tx.clone();
+                let turbo = cfg.audio_turbo;
                 thread::spawn(move || {
-                    if let Err(e) = audio::listen(stop, |wav| {
+                    if let Err(e) = audio::listen(stop, turbo, |wav| {
                         let _ = send.try_send(wav);
                     }) {
                         let _ = report.send(Event::Status(epoch, e.to_string()));
@@ -115,7 +130,8 @@ impl Session {
                 if text.is_none()
                     && let Ok(wav) = sound.try_recv()
                 {
-                    text = Some(audio::transcribe(&self.keys["groq"][0], wav).await?);
+                    text =
+                        Some(audio::transcribe(&self.keys["groq"][0], wav, cfg.audio_turbo).await?);
                 }
                 if self.stopped() {
                     return Ok(());

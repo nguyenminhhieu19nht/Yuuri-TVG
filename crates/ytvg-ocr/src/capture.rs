@@ -180,6 +180,40 @@ impl Frame {
         unsafe { slice::from_raw_parts(self.data, self.byte_len) }
     }
 
+    /// Isolate light subtitle ink before change detection and OCR. Windows
+    /// OCR gets dark ink on white; moving dark backgrounds become identical.
+    pub fn subtitle_mask(&mut self, filter: &str) {
+        if !matches!(filter, "white" | "yellow") {
+            return;
+        }
+        // Exclusive borrow, no outstanding GDI drawing (capture flushed it).
+        let bytes = unsafe { slice::from_raw_parts_mut(self.data, self.byte_len) };
+        for p in bytes.as_chunks_mut::<4>().0 {
+            let (b, g, r) = (p[0], p[1], p[2]);
+            let white = r.min(g).min(b) >= 185 && r.max(g).max(b) - r.min(g).min(b) <= 48;
+            let yellow = r >= 180 && g >= 145 && b.saturating_add(55) < g.min(r);
+            p[..3].fill(if white || (filter == "yellow" && yellow) {
+                0
+            } else {
+                255
+            });
+        }
+    }
+
+    pub fn gray(w: i32, h: i32, pixels: &[u8]) -> Result<Self> {
+        ensure!(
+            (1..=1280).contains(&w) && (1..=512).contains(&h) && pixels.len() == (w * h) as usize,
+            "Invalid movie crop"
+        );
+        let frame = Self::new(Rect { x: 0, y: 0, w, h }, None)?;
+        // Fresh DIB, not yet borrowed or drawn into by GDI.
+        let dst = unsafe { slice::from_raw_parts_mut(frame.data, frame.byte_len) };
+        for (p, v) in dst.as_chunks_mut::<4>().0.iter_mut().zip(pixels) {
+            *p = [*v, *v, *v, 255];
+        }
+        Ok(frame)
+    }
+
     pub fn rgb(&self, x: i32, y: i32) -> [u8; 3] {
         let i = ((y * self.rect.w + x) * 4) as usize;
         let pixels = self.bytes();

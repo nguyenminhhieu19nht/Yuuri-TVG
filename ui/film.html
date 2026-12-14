@@ -1,0 +1,55 @@
+<section id="film" hidden>
+  <div class="line wrap heading"><h1 class="grow">放映室</h1><button class="link" id="filmRoute"></button><button class="link" data-guide="film">新手指南</button></div>
+  <div class="panel" id="deck">
+    <div class="line wrap" id="filmFiles">
+      <button class="button" id="filmOpen"><svg class="icon glyph"><use href="#i-folder"/></svg>打开视频</button>
+      <button class="button" id="filmLoad"><svg class="icon glyph"><use href="#i-title"/></svg>打开字幕</button>
+      <input hidden type="file" id="movieInput" accept="video/*,.mkv,.webm,.mp4,.mov"><input hidden type="file" id="trackInput" accept=".srt,.vtt,.ass,.ssa">
+      <span id="filmName" class="grow hint"></span><button class="link" id="filmDemo">试看片段</button><button class="link" id="filmClear" hidden>关闭影片</button>
+    </div>
+    <div id="theater" tabindex="0">
+      <div id="screen">
+        <video id="movie" playsinline preload="metadata" disablepictureinpicture></video>
+        <div id="filmEmpty"><strong>先译好对白，再按画面时间显示。</strong><p>拖入本地视频和字幕，或只打开字幕预览。</p><small>MP4 · WebM &nbsp; / &nbsp; SRT · VTT · ASS · SSA</small></div>
+        <div id="captions" hidden><div id="captionText"></div><div id="captionSource"></div></div>
+        <span id="buffering" hidden>等待译文…</span>
+      </div>
+      <div class="line wrap" id="transport">
+        <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="播放进度">
+        <button id="filmPlay" aria-label="播放或暂停">▶</button><span id="clock"></span>
+        <button id="filmBack" title="上一句">|◀</button><button id="filmNext" title="下一句">▶|</button><button id="repeatCue" aria-pressed="false" title="循环本句">↻</button>
+        <span class="grow"></span><input id="volume" aria-label="音量" type="range" min="0" max="1" step="0.05" value="1">
+        <select id="rate" aria-label="播放速度"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select>
+        <button id="expand" title="沉浸模式">⛶</button>
+      </div>
+    </div>
+    <div id="filmControls" class="stack pad">
+      <div id="readAhead" class="line wrap" hidden>
+        <button class="button" id="readBurned">扫描画面字幕</button>
+        <select id="ink" aria-label="文字滤镜"><option value="white">白字与黄字</option><option value="normal">原图</option></select>
+        <select id="cropBand" aria-label="底部范围 (%)"><option>15%</option><option selected>24%</option><option>35%</option><option>50%</option></select>
+        <span class="hint grow" id="readProgress"></span>
+      </div>
+      <div class="line wrap">
+        <button class="button primary" id="filmTranslate">提前翻译</button>
+        <select id="horizon" aria-label="预译范围"><option value="30">30 s</option><option value="90" selected>90 s</option><option value="300">5 min</option><option value="0">整部影片</option></select>
+        <span class="grow" id="filmProgress"></span><button class="link" id="filmSave">导出 SRT</button>
+      </div>
+      <progress id="filmBar" max="1" value="0" hidden></progress>
+      <div class="line wrap" id="filmOptions">
+        <div class="seg"><button data-track="target" aria-pressed="true">译文</button><button data-track="dual">双语</button><button data-track="source">原文</button></div>
+        <button id="holdFilm" role="switch" class="switch" aria-checked="true" aria-labelledby="holdTitle"></button><span id="holdTitle">缺译时自动暂停</span>
+        <span class="grow"></span><button class="link" data-go="display">样式</button>
+      </div>
+      <div class="line wrap"><span>字幕偏移</span><button class="button" id="earlier">−100</button><input type="number" min="-600000" max="600000" id="offsetMs" value="0" aria-label="偏移 (ms)"><button class="button" id="later">+100</button><button class="link" id="resetOffset">重置</button><span class="hint">ms · 正数延后</span></div>
+      <p id="filmStatus" class="hint" role="status"></p>
+    </div>
+  </div>
+  <div class="panel stack pad" id="transcript" hidden>
+    <div class="line wrap"><h2 class="grow">对白时间轴</h2><button class="link" id="followCue">定位当前句</button><button class="link" id="resetTrack">清除译文</button></div>
+    <input id="searchFilm" type="search" aria-label="搜索原文或译文" placeholder="搜索原文或译文">
+    <div id="cueRows"></div>
+    <div class="line"><button class="button" id="priorCues">←</button><span id="cuePage"></span><button class="button" id="moreCues">→</button></div>
+  </div>
+  <div class="line wrap hint"><span class="grow">没有字幕文件？在外部播放器或浏览器播放，框选画面中的字幕。</span><button id="goLive" class="button">实时字幕</button></div>
+</section>

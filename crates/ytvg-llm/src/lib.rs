@@ -29,6 +29,7 @@ pub struct Router {
     cache: Cache,
     history_scope: [u8; 32],
     recent: Vec<String>,
+    fast: bool,
 }
 
 impl Router {
@@ -39,7 +40,17 @@ impl Router {
             cache: Cache::new(dir),
             history_scope: [0; 32],
             recent: Vec::new(),
+            fast: false,
         }
+    }
+
+    /// Start loading the local model concurrently with the first capture.
+    pub fn prepare_live(&mut self, cfg: &Config) -> Result<()> {
+        self.fast = cfg.live_fast;
+        if cfg.provider == "opus" && self.opus.is_none() {
+            self.opus = Some(opus::Worker::start()?);
+        }
+        Ok(())
     }
 
     /// Retains block order, including duplicate and blank OCR results. Only explicitly
@@ -109,7 +120,10 @@ impl Router {
         texts: &[&'a str],
         results: &mut HashMap<&'a str, String>,
     ) -> Result<()> {
-        let scope = cache::scope(p, cfg);
+        let mut scope = cache::scope(p, cfg);
+        if self.fast && p.id == "opus" {
+            scope.update(b"\0greedy");
+        }
         let history_scope = scope.clone().finalize().into();
         let mut recent = if self.history_scope == history_scope {
             self.recent.clone()
@@ -160,7 +174,7 @@ impl Router {
                 if self.opus.is_none() {
                     self.opus = Some(opus::Worker::start()?);
                 }
-                self.opus.as_mut().unwrap().translate(&batch)?
+                self.opus.as_mut().unwrap().translate(&batch, self.fast)?
             } else if p.id == "google" {
                 let lines = protocol::google_batch(&mut self.http, p, cfg, &batch).await?;
                 if lines.len() != batch.len() && batch.len() > 1 {

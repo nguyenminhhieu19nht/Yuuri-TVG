@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>YuuriTVG</title>
 <style>
 __DESIGN_TOKENS__
@@ -129,6 +129,7 @@ dialog h2 { font-size:17px }
   nav button { padding-block:4px }
 }
 __STUDIO_CSS__
+__FILM_CSS__
 </style>
 </head>
 <body>
@@ -155,9 +156,11 @@ __ICONS__
   </div>
   <nav aria-label="主导航">
     <button data-page="hub" aria-current="true"><svg class="icon"><use href="#i-grid"/></svg>控制台</button>
+    <button data-page="film"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3Z"/></svg>放映室</button>
     <button data-page="studio"><svg class="icon"><use href="#t-language"/></svg>翻译工作室</button>
     <button data-page="history"><svg class="icon"><use href="#i-history"/></svg>历史记录</button>
     <button data-page="settings"><svg class="icon"><use href="#t-gear"/></svg>设置</button>
+    <button data-page="help"><svg class="icon"><use href="#i-info"/></svg>新手指南</button>
   </nav>
   <div class="rail">
     <button data-go="services"><svg class="icon"><use href="#i-key"/></svg>服务与密钥</button>
@@ -170,7 +173,7 @@ __ICONS__
 <main>
   <section id="hub" class="rise" hidden>
     <div class="line wrap heading"><h1 class="grow">实时翻译</h1><button class="link" data-go="recognition"><svg class="icon"><use href="#i-camera"/></svg>输入设置</button><button id="themeToggle" title="主题"><svg class="icon"><use href="#i-sun-moon"/></svg></button></div>
-    <div id="sources" class="seg"><button data-engine="windows"><svg class="icon"><use href="#i-desktops"/></svg>屏幕</button><button data-engine="vision">Gemini Vision</button><button data-engine="luna">LunaTranslator</button><button data-engine="stream">剪贴板与音频</button></div>
+    <div id="sources" class="seg"><button data-engine="windows"><svg class="icon"><use href="#i-desktops"/></svg>屏幕</button><button data-engine="live">实时字幕</button><button data-engine="vision">Gemini Vision</button><button data-engine="luna">LunaTranslator</button><button data-engine="stream">剪贴板与音频</button></div>
     <div class="panel hero">
       <div class="line vista">
         <svg class="landscape" viewBox="0 0 470 108" preserveAspectRatio="none" aria-hidden="true">
@@ -201,6 +204,15 @@ __ICONS__
       </div>
       <div id="lunaActions" class="row wrap" hidden><button class="button" data-cmd="launch_luna">打开 LunaTranslator</button><label class="line">端口<input type="number" min="1" max="65535" data-config="luna_port" required></label><span class="hint grow" id="connection"></span></div>
       <div class="row" id="streamActions" hidden><span id="streams" class="grow"></span><button class="link" data-go="recognition">输入设置</button></div>
+      <div class="stack pad" id="liveSettings" hidden>
+        <div class="line wrap"><p class="hint grow">优先框选字幕。未框选时只读画面底部。此模式不读取音频或剪贴板。</p><button class="link" id="openFilm">有字幕文件？提前翻译 →</button></div>
+        <div class="live-grid">
+          <label class="field">扫描间隔 (ms)<input data-config="live_interval" type="number" min="40" max="1000" required></label>
+          <label class="field">底部范围 (%)<input data-config="live_band" type="number" min="10" max="60" required></label>
+          <label class="field">文字滤镜<select data-config="live_filter"><option value="normal">原图</option><option value="white">白字</option><option value="yellow">白字与黄字</option></select></label>
+        </div>
+        <div class="line wrap"><button role="switch" class="switch" data-config="live_fast" aria-labelledby="fastLabel"></button><span id="fastLabel">OPUS 极速</span><button role="switch" class="switch" data-config="live_bilingual" aria-labelledby="dualLabel"></button><span id="dualLabel">双语</span><span class="grow"></span><button class="link" data-guide="film">新手指南</button></div>
+      </div>
     </div>
     <div class="panel stack pad" id="route">
       <div class="line">
@@ -234,14 +246,44 @@ __ICONS__
     <div class="line hint notice wrap"><svg class="icon"><use href="#i-lock"/></svg><p id="privacy" class="grow"></p><span id="timing"></span><button class="link" data-cmd="demo" id="demo">离线演示</button></div>
     <div id="latest" class="panel stack pad" hidden><div class="line"><h2 class="grow">最近译文</h2><button class="link" data-cmd="history">历史记录</button></div><p class="hint" id="original"></p><p id="translated"></p></div>
   </section>
+  __FILM_HTML__
   <section id="studio" class="rise" hidden>
-    <h1 class="heading">翻译工作室</h1>
-    <div class="panel stack pad">
+    <div class="line wrap heading"><h1 class="grow">翻译工作室</h1><button class="link" data-guide="files">新手指南</button></div>
+    <div class="panel stack pad" id="manualPanel">
       <div class="line wrap"><h2 class="grow" id="studioRoute"></h2><button class="link" data-go="services">服务与密钥</button></div>
       <div class="pair"><label class="field">原文<textarea rows="7" maxlength="4000" id="draft" spellcheck="false"></textarea></label><label class="field">译文<textarea rows="7" id="result" readonly></textarea></label></div>
       <div class="line"><span class="hint grow">Ctrl + Enter</span><button id="speak" class="button">朗读</button><button class="button primary" id="translateNow">翻译</button></div>
     </div>
-    <div class="panel stack pad"><h2><svg class="icon glyph"><use href="#i-folder"/></svg>游戏文件与字幕</h2><p class="hint">选择原文件，再指定新文件。可翻译的文字会发送给所选服务。</p><div class="line wrap"><span class="hint grow" id="formats"></span><button class="button" id="localize">翻译文件</button></div></div>
+    <div class="panel stack pad file-workbench">
+      <div class="line wrap"><h2 class="grow"><svg class="icon glyph"><use href="#i-folder"/></svg>游戏文件与字幕</h2><button class="link" id="fileRoute"></button></div>
+      <p class="hint">先扫描，再勾选要翻译的文件。扫描只在本机进行。只有安装补丁或恢复备份才会替换游戏文件。</p>
+      <label class="field">游戏 / 文件类型
+        <select id="scanMode" data-config="localize_mode">
+          <option value="auto">智能识别常见文本</option><option value="rpg">RPG Maker MV / MZ</option>
+          <option value="subtitles">字幕 SRT / VTT / ASS</option><option value="tables">CSV / TSV / PO 字符表</option>
+          <option value="text">TXT / PO 文本</option><option value="dictionary">JSON 字典</option>
+        </select>
+      </label>
+      <p class="hint mode-hint" id="scanHint"></p>
+      <div class="line wrap"><span class="hint grow" id="formats"></span><button class="button" id="localize">翻译文件</button><button class="button primary" id="localizeFolder">扫描游戏目录</button></div>
+      <div class="stack" id="scanResult" hidden>
+        <strong id="scanTitle"></strong><p id="scanRoot" class="hint"></p>
+        <details id="scanErrors" hidden><summary>跳过的文件</summary><p id="scanIssues" class="hint"></p></details>
+        <div class="line wrap"><input class="grow" type="search" id="filterFiles" aria-label="搜索路径或示例" placeholder="搜索路径或示例"><button id="pickAll" class="link">勾选匹配项</button><button id="pickNone" class="link">清空选择</button></div>
+        <div class="line wrap"><button class="link" id="onlySelected" aria-pressed="false">只看已选文件</button><span class="hint" id="hiddenCount" role="status"></span></div>
+        <div id="fileList"></div>
+        <div class="line wrap"><button class="button" id="previousFiles">←</button><span id="filePage"></span><button class="button" id="nextFiles">→</button><strong id="selection" class="grow"></strong><button class="button primary" id="buildPatch">翻译并创建补丁</button></div>
+      </div>
+      <progress id="fileProgress" hidden></progress><p class="hint" id="fileStatus" role="status" hidden></p>
+      <div id="review" class="stack" hidden><h2>核对译文</h2><p class="hint">显示前 50 个文件的样例。未变化的专名可能正确。长度增加超过 50% 的句子建议在游戏中检查换行。</p><div id="reviewRows"></div></div>
+      <details class="quick-guide"><summary>新手：如何找到 Steam / 独立游戏目录？</summary>
+        <div class="guide-steps"><p class="guide-step"><strong>Steam：</strong>游戏库 → 右键游戏 → 属性 → 已安装文件 → 浏览。先把游戏目录备份到安全位置。</p>
+          <p class="guide-step"><strong>独立游戏：</strong>从启动器打开安装位置，或右键游戏快捷方式查看“打开文件所在位置”。</p>
+          <p class="guide-step">第一次只勾选一个文件，在游戏目录外保存。关闭游戏，选择安装补丁，再选择生成的文件夹和原扫描目录。</p>
+        </div>
+      </details>
+      <div class="line wrap"><button class="link" id="applyPatch">应用已翻译补丁…</button><button class="link" id="restorePatch">恢复 YuuriTVG 备份…</button><button class="link" data-go="services">服务与密钥</button></div>
+    </div>
     <div class="panel stack pad"><h2>游戏配置</h2><p class="hint">保存语言、模型、术语、上下文、识别参数和叠加样式。</p><div class="line"><input class="grow" id="profile" placeholder="游戏名称" maxlength="60"><button class="button" id="saveProfile">保存预设</button></div><div class="stack" id="profiles"></div></div>
   </section>
   <section id="history" hidden class="rise">
@@ -249,6 +291,12 @@ __ICONS__
     <input type="search" id="search" placeholder="搜索原文或译文" aria-label="搜索历史记录">
     <div id="entries" class="stack"></div>
     <div class="panel empty hint" id="empty"><svg class="icon"><use href="#i-history"/></svg><p id="emptyText"></p></div>
+  </section>
+  <section id="help" class="rise" hidden>
+    <div class="line wrap heading"><h1 class="grow">新手指南</h1><kbd>F1</kbd></div>
+    <div class="stack pad panel help-intro"><h2>你想做什么？</h2><div class="line wrap"><button class="button" data-guide="start">实时翻译</button><button class="button" data-guide="files">游戏文件与字幕</button><button class="button" data-guide="display">译文样式</button></div>
+    <input id="helpSearch" type="search" placeholder="搜索功能、参数或例子" aria-label="搜索功能、参数或例子"></div>
+    <div id="helpContent" class="stack help-content"></div>
   </section>
   __SETTINGS__
 </main>
@@ -259,6 +307,7 @@ __ICONS__
   <button data-cmd="hide"><svg class="icon"><use href="#i-inbox"/></svg>隐藏</button>
   <button data-cmd="quit"><svg class="icon"><use href="#i-power"/></svg>退出</button>
 </footer>
+<dialog id="cueEditor" aria-labelledby="cueOriginal"><div class="stack"><p id="cueOriginal"></p><textarea id="cueDraft" rows="4" maxlength="4000" aria-label="译文"></textarea><div class="line"><button data-close>取消</button><button class="button primary" id="cueApply">应用</button></div></div></dialog>
 <dialog id="windows" aria-labelledby="windowsTitle">
   <div class="stack"><div class="line"><h2 id="windowsTitle" class="grow">选择窗口</h2><button data-cmd="windows" class="link">刷新</button><button data-close>取消</button></div><div id="windowsList" class="stack"></div></div>
 </dialog>
@@ -318,8 +367,9 @@ for(const button of all('[data-page]')) button.onclick=()=>{
   if(page==='history') send('history');
 };
 function showPage(name) {
-  if(!['hub','studio','history','settings'].includes(name)) return;
+  if(!['hub','film','studio','history','settings','help'].includes(name)) return;
   if(page!==name) {
+    if(page==='film') cinemaPlayer.leave();
     clearKeyFields();
     for(const dialog of all('dialog[open]')) dialog.close();
     document.querySelector('main').scrollTop=0;
@@ -331,6 +381,8 @@ function showPage(name) {
     $(button.dataset.page).hidden=!current;
   }
   if(page==='history' && state) renderHistory();
+  if(page==='help' && state) renderHelp();
+  if(page==='film' && state) cinemaPlayer.refresh();
 }
 $('choose').onclick=()=>send('select',{add:false});
 $('add').onclick=()=>send('select',{add:true});
@@ -414,13 +466,15 @@ function renderHub() {
   $('portable').hidden=!state.portable;
   for(const button of all('[data-mode]')) button.setAttribute('aria-pressed',button.dataset.mode===config.mode);
   renderLanguages();
-  const offline=config.provider==='opus'&&!config.fallbacks.length&&config.engine!=='vision'&&!config.audio;
+  const streams=!['live','luna'].includes(config.engine);
+  const offline=config.provider==='opus'&&!config.fallbacks.length&&config.engine!=='vision'&&!(streams&&config.audio);
   const warnings=[offline?t('文字在本机处理。'):t('翻译服务和备用服务可能收到识别的文字、上下文和术语。')];
   if(config.engine==='vision') warnings.push(t('屏幕截图将发送给 Gemini。'));
-  if(config.audio && config.engine!=='luna') warnings.push(t('音频将发送给 Groq。'));
-  if(config.clipboard && config.engine!=='luna') warnings.push(t('剪贴板文字也会被翻译。'));
+  if(config.audio && streams) warnings.push(t('音频将发送给 Groq。'));
+  if(config.clipboard && streams) warnings.push(t('剪贴板文字也会被翻译。'));
   $('privacy').textContent=warnings.join(' ');
 }
+__HELP_JS__
 // Settings bindings follow the same state snapshot as the hub.
 function showCategory(id) {
   if(id!=='services') clearKeyFields();
@@ -437,7 +491,7 @@ for(const button of all('[data-go]')) button.onclick=()=>{
 };
 showCategory('display');
 function updateOutput(node) {
-  node.nextElementSibling.value=node.value+(node.dataset.config==='opacity'?'%':'');
+  node.nextElementSibling.value=node.value+(node.dataset.config.endsWith('opacity')?'%':'');
 }
 for(const node of all('[data-config]')) {
   const field=node.dataset.config;
@@ -454,7 +508,8 @@ for(const node of all('[data-config]')) {
   if(node.type==='range') node.oninput=()=>updateOutput(node);
   node.onchange=()=>{
     if(!node.reportValidity()) { node.value=config[field]; return; }
-    const value=['number','range'].includes(node.type)?Number(node.value):node.value.trim();
+    const value=node.dataset.color!==undefined?Number.parseInt(node.value.slice(1),16):
+      (['number','range'].includes(node.type)||node.dataset.number!==undefined)?Number(node.value):node.value.trim();
     if(field==='provider') {
       save({provider:value,model:'',fallbacks:config.fallbacks.filter(id=>id!==value)});
     } else if(field==='engine' && value==='vision') {
@@ -471,7 +526,7 @@ function renderBindings() {
     const field=node.dataset.config;
     if(node.matches('[role=switch]')) node.setAttribute('aria-checked',config[field]);
     else if(node!==document.activeElement || node.matches('select')) {
-      node.value=field?config[field]:config.hotkeys[node.dataset.hotkey] || '';
+      node.value=node.dataset.color!==undefined?'#'+Number(config[field]||0).toString(16).padStart(6,'0').slice(-6):field?config[field]:config.hotkeys[node.dataset.hotkey] || '';
       if(node.type==='range') updateOutput(node);
     }
   }
@@ -593,6 +648,10 @@ function changeLanguage(next) {
   locale=Object.hasOwn(catalogs,next)?next:'en';
   setLocale(locale,catalogs[locale]);
   translate();
+  for(const button of all('[data-help-link]'))button.textContent=t('新手指南')+' · F1';
+  if(page==='help')renderHelp();
+  if(report)renderFiles();
+  if(reviewRows.length)renderReview(reviewRows);
 }
 function receive({data}) {
   switch(data?.event) {
@@ -608,16 +667,44 @@ function receive({data}) {
       renderServices(providerChanged);
       renderBindings();
       renderCollections();
+      cinemaPlayer.refresh();
       if(initial) showPage(page);
       else if(page==='history') renderHistory();
       break;
     }
     case 'page': showPage(data.page); break;
-    case 'job': updateJob(data);break;
+    case 'job': updateJob(data);cinemaPlayer.refresh();break;
+    case 'scan': setReport(data.report);break;
+    case 'progress': fileProgress(data);break;
+    case 'review': renderReview(data.rows);break;
+    case 'film': cinemaPlayer.reply(data);break;
+    case 'film_reset': cinemaPlayer.stop();break;
+    case 'hidden': cinemaPlayer.leave();clearKeyFields();break;
+    case 'film_crop': cinemaPlayer.cropReply(data);break;
+    case 'smoke_movie': {
+      showPage('film');
+      const files=new DataTransfer();
+      files.items.add(new File([new Uint8Array(data.bytes)],'fixture.webm',{type:'video/webm'}));
+      $('movieInput').files=files.files;
+      $('movieInput').dispatchEvent(new Event('change'));
+      let phase=0;
+      const timer=setInterval(()=>{
+        if(!phase&&!$('readBurned').disabled){$('readBurned').click();phase++;}
+        else if(phase===1&&$('captionText').textContent){$('readBurned').click();$('filmTranslate').click();phase++;}
+        else if(phase===2&&!$('filmSave').disabled){clearInterval(timer);$('filmSave').click();}
+      },15);
+      break;
+    }
+    case 'live_stats': $('timing').textContent=fmt('识别 {0} ms · 总计 {1} ms · 跳过 {2}',data.ocr,data.ms,data.skipped);break;
     case 'smoke': requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if($('toggle').offsetWidth>0 && $('runLabel').textContent===t('开始翻译') && locale==='vi' && $('target').value==='vi'){
         showPage('studio');
-        if($('translateNow').offsetWidth>0 && $('formats').textContent.includes('SRT'))send('smoke_passed');
+        if($('translateNow').offsetWidth>0 && $('formats').textContent.includes('SRT') && $('localizeFolder').offsetWidth>0){
+          showPage('film');
+          if(!$('filmOpen').offsetWidth || !cinemaPlayer.smoke())return;
+          showPage('help');
+          if($('helpSearch').offsetWidth && all('.help-item').length>=20 && !/[\u3400-\u9fff]/.test($('helpContent').textContent))send('smoke_passed');
+        }
       }
     }));break;
     case 'timing': $('timing').textContent=data.ms+' ms';break;
@@ -627,6 +714,7 @@ function receive({data}) {
   }
 }
 __STUDIO_JS__
+__FILM_JS__
 changeLanguage('en');
 bridge?.addEventListener('message',receive);
 send('ready');

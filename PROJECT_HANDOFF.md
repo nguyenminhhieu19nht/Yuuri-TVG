@@ -1,4 +1,4 @@
-# YuuriTVG 0.2.0 · Bàn giao ngày 13/12/2026
+# YuuriTVG 0.4.0 · Bàn giao ngày 14/12/2026
 
 ## Bắt đầu ở đây
 
@@ -13,6 +13,15 @@ Mục tiêu là dịch game và video trên Windows x64, ưu tiên nhanh, bám v
 - `ytvg-llm` gom câu, bảo vệ biến, cache, fallback và 12 lựa chọn dịch vụ. OPUS dùng Python 3.13 + CTranslate2 qua pipe, mô hình en→vi nằm trong `dist/engine`. Các dịch vụ trả phí cần khóa mới do người dùng tự nhập. Không dùng lại khóa lộ ở chat. DPAPI tại `%APPDATA%\YuuriTVG\keys.dpapi`. `config.json`, cache tùy chọn `translations.json` và lịch sử xuất là dữ liệu riêng. Khi dùng portable thì cấu hình cạnh exe. `audio.rs` dùng WASAPI → Groq. Vision gửi vùng ảnh tới Gemini. Xem `docs/SETUP.md`.
 - `luna.rs` nhận lời gốc từ bản chính thức LunaTranslator x64 v12.1.4.9 cài riêng trong `dist/LunaTranslator_x64`. Bật Network Service trong Luna và ghép cổng `2333`, đường dẫn `ws://127.0.0.1:2333/api/ws/text/origin`. Xem `docs/LUNA.md`. `localize.rs` tạo bản sao UTF-8 mới cho RPG Maker MV/MZ, từ điển JSON, CSV/TSV, TXT, SRT/VTT/ASS/SSA. Xem `docs/LOCALIZE.md`.
 
+- `package.rs` quét tệp văn bản rời, giữ đường dẫn và SHA-256 theo lần quét. `jobs.rs` xử lý chọn tệp, tiến độ, hộp thoại xác nhận và đối chiếu tối đa 50 tệp. `localize.rs` hỗ trợ thêm PO số ít chưa dịch. Gói v1 gắn với đúng đường dẫn tuyệt đối đã quét. `YuuriTVG-package.json` có hash để phát hiện thay đổi và không có chữ ký. Chỉ dùng gói tự tạo. Sao lưu bên cạnh gói, thay từng tệp qua tệp tạm. Nếu lỗi, cố hoàn tác từng tệp theo thứ tự ngược. Mất điện giữa chừng có thể cần phục hồi thủ công.
+- `ui/help.js` chứa bài hướng dẫn theo nhóm và liên kết F1 đến điều khiển. Khi thêm bài, sửa `locales/en.json` và `locales/vi.json`, kiểm tra `scripts/check-locales.py` và `scripts/verify-ui.py`. Cả `web.rs` và bản dựng Edge phải nhúng đủ `__HELP_JS__`, `__STUDIO_JS__` và `__FILM_HTML__`, `__FILM_JS__`, `__FILM_CSS__`. Kiểu chữ áp dụng cho lớp phủ và Rạp phim, không thay font tài nguyên game.
+
+## Rạp phim và phụ đề trực tiếp 0.4.0
+
+- Đọc `docs/CINEMA.md` để xem hướng dẫn Việt/Anh. `ui/film.{html,css,js}` phụ trách phát blob video cục bộ, chọn câu theo đồng hồ video, tìm/sửa, dịch trước 30/90/300 giây hoặc cả phim, song ngữ, tự chờ, độ lệch và xuất SRT. `film.rs` giữ một Router cho từng phiên, dùng session/batch để loại kết quả cũ. `jobs.rs` ghi SRT mới, tránh ghi đè. Timeline ở RAM, cần xuất trước khi thoát. Khi sửa UI, nhúng cả ba tệp trong `web.rs` và `scripts/verify-ui.py`.
+- Chữ dính trên hình dùng decoder thứ hai tắt tiếng. Mỗi 400 ms lấy một dải ảnh xám gửi đến Windows OCR trên máy. Giới hạn đọc trước 25 giây khi chọn khoảng hữu hạn. Quét tuần tự từ vị trí bắt đầu, tua xa nên mở lại phim trước khi quét. Codec phụ thuộc WebView2, chưa tự tách track nhúng. Phiên thu âm hoặc chụp màn hình ở Trang chính hoạt động độc lập.
+- `live.rs` tách quét màn hình khỏi dịch bằng `tokio::sync::watch`. Mặc định 80 ms, không chờ ổn định khi đổi câu. Câu mới ngắt future dịch mạng cũ. Chỉ kết quả cùng revision mới được hiện. Chú ý `mark_changed()` như trong AGENTS.md. OPUS nạp sớm, chế độ beam 1 tùy chọn, mặc định beam 2 vì tốc độ đo được dao động. `audio.rs` có Whisper Turbo tùy chọn, khoảng lặng 240 ms và đoạn tối đa 3 giây.
+
 ## Xác minh và phát triển tiếp
 
 Chạy từng dòng từ repo. Rust 2024 MSVC, Windows SDK, WebView2, Python 3.13, Edge và Playwright. Trên máy mới chạy `python scripts/setup-offline.py` để dựng engine trước kiểm tra OPUS.
@@ -25,13 +34,15 @@ cargo clippy --workspace --all-targets -- -D warnings
 python scripts/check-locales.py
 python scripts/verify-ui.py
 cargo build --release --locked -j 3
-python scripts/check-release.py --opus
+python scripts/check-release.py --opus --bench
 ```
 
 Sau khi chọn Thoát, chép `target\release\YuuriTVG.exe` vào `dist` rồi chạy `dist\YuuriTVG.exe --demo` và `--smoke` với `Start-Process -Wait -PassThru` để xem ExitCode. Tạo lại shortcut bằng `--create-shortcut`. PowerShell máy này chặn tệp ps1 nên đã cài bằng lệnh trực tiếp, không đổi chính sách. `scripts/install.ps1` có tùy chọn `-WithLuna -OfflineVi` trên máy cho phép chạy script. Đừng xóa dist khi nâng cấp vì có mô hình và dữ liệu Luna.
 
-Đã qua 54 test Rust, lint, 148 khóa dịch, Edge trên 3 độ rộng × 3 ngôn ngữ, WebView2 thực, mẫu SRT và JSON RPG Maker. `--demo` nhận dạng và dịch “Start game” thành “Bắt đầu trò chơi”, hiển thị qua DirectWrite. Lần chạy nguội mất 1544 ms trước khi vẽ. Chưa đo trên game thật. WebSocket đã thử máy chủ giả, chưa chạy game qua Luna. Chưa thử API có khóa, Groq âm thanh hoặc Gemini Vision với dữ liệu thật. Việc tiếp theo có giá trị nhất là đo độ trễ sau khi nạp mô hình, kiểm tra bám chữ trong game cụ thể, cải thiện nền chuyển động và gộp cache giữa các phiên.
+Đã qua 64 test Rust, check/fmt/clippy, 426 chuỗi UI, Edge 3 độ rộng × 3 ngôn ngữ. `scripts/fixture.webm` là video tự dựng không âm thanh. `--smoke-film` chạy WebView2 → video → crop → Windows OCR → OPUS → nội dung SRT trong bộ nhớ. `--translate-file` kiểm tra ghi SRT trên đĩa. `--smoke`, `--smoke-film`, `--demo` trong dist đều trả 0. SHA-256 khớp release. Shortcut Desktop đúng. Bản cũ còn ở `dist/YuuriTVG-previous-20261214-132734.exe`. Nếu tiến trình cũ đang ẩn ở khay, chọn Thoát và mở lại shortcut để dùng 0.4.0.
+
+Một lượt benchmark release với 12 câu tiếng Anh giả lập cho median OCR + OPUS sau nạp là 44 ms, tối đa 72 ms, dịch cả nhóm 12 câu với worker mới mất 1.1 giây. Kết quả dao động mạnh theo tải máy. Không tính chờ lấy mẫu hay vẽ lớp phủ. Chưa đo trên phim hoặc game thật, dịch vụ trả phí, âm thanh hay Gemini Vision. Ưu tiên tiếp theo là đo sai số thời gian OCR ở cảnh chuyển động, thử codec và phụ đề nhúng trên video được phép dùng.
 
 ## Prompt sao chép sang chat mới
 
-> Đọc PROJECT_HANDOFF.md và AGENTS.md trong C:\Users\doget\Documents\LunaTranslator\YuuriTVG, kiểm tra git status rồi tiếp tục từ bản 0.2.0 theo yêu cầu mới. Chủ động triển khai, kiểm tra bằng dữ liệu dựng sẵn, build, cập nhật dist và tài liệu bàn giao. Giữ UI ba ngôn ngữ, khóa DPAPI, file gốc và cấu hình cá nhân. Báo kết quả bằng tiếng Việt, phân biệt rõ phần đã đo với phần chưa thử thực tế.
+> Đọc PROJECT_HANDOFF.md, TASK_BOARD.md, AGENTS.md và docs/CINEMA.md trong C:\Users\doget\Documents\LunaTranslator\YuuriTVG, kiểm tra git status rồi tiếp tục từ bản 0.4.0 theo yêu cầu mới. Chủ động triển khai, kiểm tra bằng dữ liệu dựng sẵn, build, cập nhật dist và tài liệu bàn giao. Giữ UI ba ngôn ngữ, khóa DPAPI, file gốc và cấu hình cá nhân. Báo kết quả bằng tiếng Việt, phân biệt rõ phần đã đo với phần chưa thử thực tế.

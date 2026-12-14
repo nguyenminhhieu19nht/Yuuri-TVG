@@ -20,11 +20,38 @@ pub enum Command {
     Test,
     Toggle,
     LaunchLuna,
-    Localize,
+    Localize {
+        #[serde(default = "default_folder_mode")]
+        mode: String,
+    },
+    LocalizeFolder {
+        #[serde(default = "default_folder_mode")]
+        mode: String,
+    },
+    ApplyPatch,
+    BuildPatch {
+        ids: Vec<usize>,
+    },
+    RestorePatch,
     Translate {
         text: String,
     },
     Export,
+    FilmBatch {
+        session: u64,
+        batch: u64,
+        lines: Vec<String>,
+    },
+    FilmStop,
+    FilmCrop {
+        id: u64,
+        width: i32,
+        height: i32,
+        pixels: String,
+    },
+    FilmExport {
+        srt: String,
+    },
     CancelJob,
     Select {
         #[serde(default)]
@@ -40,4 +67,8 @@ pub enum Command {
     Quit,
     History,
     ClearHistory,
+}
+
+fn default_folder_mode() -> String {
+    "auto".into()
 }

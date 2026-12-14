@@ -1,0 +1,45 @@
+.live-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+#film {max-width:980px;margin:auto}
+#filmFiles {padding:10px 14px}
+#filmName {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#film.drag #deck {outline:2px dashed var(--accent)}
+#deck {overflow:hidden}
+#theater {background:#090e17;color:#f4f7ff;display:flex;flex-direction:column}
+#screen {height:clamp(176px,36vh,480px);position:relative;display:grid;place-items:center;overflow:hidden;cursor:pointer;container-type:inline-size;background:radial-gradient(ellipse at 76% 110%,#eb9e77 0%,transparent 45%),linear-gradient(155deg,#121e3d,#354c83 54%,#a98bc2)}
+#screen:before,#screen:after {position:absolute;content:'';inset:0;background:linear-gradient(120deg,#22395b,#556595);clip-path:polygon(0 44%,21% 68%,45% 58%,69% 78%,88% 54%,100% 47%,100% 100%,0 100%)}
+#screen:after {background:#101c33;clip-path:polygon(0 72%,10% 67%,53% 90%,72% 84%,92% 69%,100% 72%,100% 100%,0 100%)}
+#movie {position:absolute;width:100%;height:100%;z-index:1;object-fit:contain;background:black}
+#movie:not([src]) {display:none}
+#filmEmpty {position:relative;z-index:2;text-align:center;color:white;text-shadow:0 1px 4px #0009;line-height:1.6;padding:16px}
+#filmEmpty strong {font-size:clamp(16px,3cqw,24px);font-weight:600}
+#filmEmpty small {color:#daeaff}
+#captions {position:absolute;z-index:3;bottom:6%;padding:4px 12px;border-radius:6px;max-height:96%;overflow:auto;line-height:1.25;text-wrap:balance;white-space:pre-line;text-shadow:0 2px 4px #000;user-select:text}
+#captionSource {font-size:.72em;opacity:.86}
+#buffering {position:absolute;z-index:4;top:12px;left:12px;background:#0e1628ed;border-radius:12px;padding:5px 10px}
+#transport {padding:6px 12px 10px;gap:4px;font-variant-numeric:tabular-nums}
+#transport button {font-size:15px;padding:5px 8px;color:#e1ebff}
+#transport button:hover,#transport [aria-pressed=true] {background:#35618d!important;color:white!important}
+#transport #scrub {flex:1 0 100%;margin:0}
+#transport #volume {flex:0 1 76px}
+#transport select {width:72px;background:#213047;border:none;color:white;min-height:28px;padding:4px 6px}
+#transport option {background:#213047}
+#clock {font-size:12px;margin-right:6px}
+#expand {font-size:20px!important}
+body.immersive {display:block}
+.immersive main,.immersive #film,.immersive #deck {display:contents}
+.immersive header,.immersive footer,.immersive #film>:not(#deck),.immersive #deck>:not(#theater) {display:none}
+.immersive #theater {position:fixed;inset:0;z-index:100}
+.immersive #screen {flex:1}
+#horizon {width:auto;max-width:148px}
+#readAhead select {width:auto;max-width:142px}
+#filmProgress {color:var(--accent);font-variant-numeric:tabular-nums}
+#filmBar {height:5px;width:100%;accent-color:var(--accent)}
+#filmControls #offsetMs {width:96px}
+#filmStatus {user-select:text}
+#cueRows {max-height:370px;overflow:auto}
+#cueRows .line {padding:8px;border-radius:7px}
+#cueRows .line.current {background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#cueRows .jump {color:var(--accent);font-variant-numeric:tabular-nums}
+#cueRows .grow {user-select:text;white-space:pre-wrap}
+#cueRows small {margin:0}
+@media(max-width:540px){#filmControls .line {gap:5px}#filmControls .button {padding-inline:7px}#transport #volume {display:none}#filmName {flex-basis:100%;order:2;text-align:left}#cueRows .line {padding:6px 0;gap:3px}nav button {font-size:11px;padding-inline:3px}}

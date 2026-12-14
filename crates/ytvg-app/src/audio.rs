@@ -33,7 +33,7 @@ const HANGOVER_MS: usize = 480;
 
 /// Run on a dedicated thread. The callback should enqueue each WAV and return promptly.
 /// Stopping discards any unfinished utterance.
-pub fn listen(stop: Arc<AtomicBool>, on_chunk: impl Fn(Vec<u8>)) -> Result<()> {
+pub fn listen(stop: Arc<AtomicBool>, turbo: bool, on_chunk: impl Fn(Vec<u8>)) -> Result<()> {
     if stop.load(Ordering::Acquire) {
         return Ok(());
     }
@@ -50,7 +50,7 @@ pub fn listen(stop: Arc<AtomicBool>, on_chunk: impl Fn(Vec<u8>)) -> Result<()> {
     let mut failures = 0;
     while !stop.load(Ordering::Acquire) {
         let started = Instant::now();
-        if let Err(error) = capture(&stop, &on_chunk) {
+        if let Err(error) = capture(&stop, turbo, &on_chunk) {
             if started.elapsed() >= Duration::from_secs(5) {
                 failures = 0;
             }
@@ -119,7 +119,7 @@ impl Drop for Stream {
     }
 }
 
-fn capture(stop: &AtomicBool, on_chunk: &impl Fn(Vec<u8>)) -> Result<()> {
+fn capture(stop: &AtomicBool, turbo: bool, on_chunk: &impl Fn(Vec<u8>)) -> Result<()> {
     let devices: IMMDeviceEnumerator =
         unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
     let (device, id) = endpoint(&devices)?;
@@ -144,7 +144,7 @@ fn capture(stop: &AtomicBool, on_chunk: &impl Fn(Vec<u8>)) -> Result<()> {
     let stream = Stream(client);
     let reader: IAudioCaptureClient = unsafe { stream.0.GetService()? };
     unsafe { stream.0.Start()? };
-    let mut vad = Vad::new(format.rate);
+    let mut vad = Vad::new(format.rate, turbo);
     let mut samples = Vec::new();
     let mut last_packet = Instant::now();
     let mut last_check = Instant::now();
@@ -158,7 +158,7 @@ fn capture(stop: &AtomicBool, on_chunk: &impl Fn(Vec<u8>)) -> Result<()> {
         }
         if unsafe { reader.GetNextPacketSize()? } == 0 {
             // WASAPI may deliver no packets at all when the last player stops.
-            if last_packet.elapsed() >= Duration::from_millis(HANGOVER_MS as u64) {
+            if last_packet.elapsed() >= Duration::from_millis(vad.tail as u64) {
                 vad.finish(on_chunk);
             }
             thread::sleep(POLL);
@@ -266,6 +266,8 @@ impl Format {
 
 // Measure energy in fixed 20 ms windows, independent of WASAPI packet boundaries.
 struct Vad {
+    tail: usize,
+    limit: usize,
     rate: u32,
     window: Vec<i16>,
     pre_roll: VecDeque<i16>,
@@ -275,8 +277,10 @@ struct Vad {
 }
 
 impl Vad {
-    fn new(rate: u32) -> Self {
+    fn new(rate: u32, turbo: bool) -> Self {
         Self {
+            tail: if turbo { 240 } else { HANGOVER_MS },
+            limit: rate as usize * if turbo { 3 } else { 8 },
             rate,
             window: Vec::new(),
             pre_roll: VecDeque::new(),
@@ -313,7 +317,7 @@ impl Vad {
             }
             self.speech.extend(self.pre_roll.drain(..));
             self.speech.append(&mut self.window);
-            if self.quiet * 20 >= HANGOVER_MS || self.speech.len() >= self.rate as usize * 8 {
+            if self.quiet * 20 >= self.tail || self.speech.len() >= self.limit {
                 self.finish(emit);
             }
         }
@@ -355,7 +359,7 @@ fn wav(rate: u32, samples: &[i16]) -> Vec<u8> {
     out
 }
 
-pub async fn transcribe(key: &str, wav: Vec<u8>) -> Result<String> {
+pub async fn transcribe(key: &str, wav: Vec<u8>, turbo: bool) -> Result<String> {
     let key = key.trim();
     ensure!(!key.is_empty(), "Missing Groq API key");
     ensure!(wav.len() > 44, "Empty WAV audio");
@@ -369,7 +373,14 @@ pub async fn transcribe(key: &str, wav: Vec<u8>) -> Result<String> {
         .file_name("speech.wav")
         .mime_str("audio/wav")?;
     let form = multipart::Form::new()
-        .text("model", "whisper-large-v3")
+        .text(
+            "model",
+            if turbo {
+                "whisper-large-v3-turbo"
+            } else {
+                "whisper-large-v3"
+            },
+        )
         .text("response_format", "json")
         .part("file", file);
     let response = CLIENT
@@ -452,7 +463,7 @@ mod tests {
     fn packet_boundaries_preserve_pre_roll_and_pcm_wav() {
         let chunks = RefCell::new(Vec::new());
         let emit = |chunk| chunks.borrow_mut().push(chunk);
-        let mut vad = Vad::new(16_000);
+        let mut vad = Vad::new(16_000, false);
         let mut signal = vec![0; 16_000];
         signal.extend([-1234; 3200]);
         signal.extend([0; 7680]);
@@ -478,7 +489,7 @@ mod tests {
     fn rejects_clicks_flushes_idle_once_and_bounds_continuous_sound() {
         let chunks = RefCell::new(Vec::new());
         let emit = |chunk: Vec<u8>| chunks.borrow_mut().push(chunk.len());
-        let mut vad = Vad::new(8_000);
+        let mut vad = Vad::new(8_000, false);
         vad.push(&[2000; 160], &emit);
         vad.push(&[0; 3840], &emit); // Exactly 480 ms, no pre-roll for the next burst.
         assert!(chunks.borrow().is_empty());
@@ -486,6 +497,16 @@ mod tests {
         vad.finish(&emit);
         vad.finish(&emit);
         assert_eq!(chunks.into_inner(), [44 + 128_000, 44 + 4002]);
+    }
+
+    #[test]
+    fn turbo_splits_at_three_seconds_or_quarter_second_pause() {
+        let mut vad = Vad::new(8_000, true);
+        let chunks = RefCell::new(Vec::new());
+        let emit = |chunk: Vec<u8>| chunks.borrow_mut().push(chunk.len());
+        vad.push(&vec![1500; 25600], &emit);
+        vad.push(&[0; 1920], &emit);
+        assert_eq!(chunks.into_inner(), [48044, 7084]);
     }
 
     #[test]
